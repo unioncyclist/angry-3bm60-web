@@ -2,7 +2,7 @@
 
 > 把炮弹装进弹弓，对准 BVVD——用 900×600 的静态网页，复刻上游 [Neo-tang283/Angry-3bm60](https://github.com/Neo-tang283/Angry-3bm60) 的弹弓弹甲物理沙盒。
 
-这是面向 **GitHub Pages（纯静态、零运行时依赖）** 的浏览器移植：保留弹种数据、装甲规则、爆炸/射流判定、板与目标的物理、制导/攻顶和关卡编辑器；**美术与音频目前是占位实现**，后续轮次再替换。代码已推送至 <https://github.com/unioncyclist/angry-3bm60-web>（`main` 跟踪 `origin/main`）；GitHub Pages 尚未开启。
+这是面向 **GitHub Pages（纯静态、零运行时依赖）** 的浏览器移植：保留弹种数据、装甲规则、爆炸/射流判定、板与目标的物理、制导/攻顶和关卡编辑器；**美术与音频目前是占位实现**，后续轮次再替换。代码已推送至 <https://github.com/unioncyclist/angry-3bm60-web>（`main` 跟踪 `origin/main`）；GitHub Pages 已上线：<https://unioncyclist.github.io/angry-3bm60-web/>。
 
 ![状态](https://img.shields.io/badge/build-static%20ESM-1f4d5c) ![测试](https://img.shields.io/badge/tests-unit%20%2B%20oracle%20%2B%20e2e-e67814)
 
@@ -122,18 +122,18 @@ py -3.12 scripts/gameplay_oracle.py   # Windows；其它平台用可加载 pygam
 
 完整测试结果、环境与证据索引见 [docs/test-report.md](docs/test-report.md)；截图在 `artifacts/screenshots/`，机器可读摘要见 `artifacts/e2e-summary.json`。
 
-## 部署到 GitHub Pages（仓库已推送；Pages 等待开启）
+## 部署到 GitHub Pages（已上线）
 
 站点是仓库根目录的纯静态文件，无构建步骤、无后端：
 
 1. 已完成：远端 `origin` 指向 `https://github.com/unioncyclist/angry-3bm60-web.git`，本地 `main` 已推送并跟踪 `origin/main`。
-2. 仓库 `Settings → Pages → Build and deployment` 选择 `Deploy from a branch`，分支 `main`、目录 `/ (root)`；`.nojekyll` 已提供。
-3. 所有资源用相对路径请求，项目页 `https://<user>.github.io/<repo>/` 可直接运行；`localStorage` 按站点 origin 隔离。
+2. 已完成：仓库 `Settings → Pages → Build and deployment` 使用 `Deploy from a branch`、分支 `main`、目录 `/ (root)`；`.nojekyll` 已提供。
+3. 在线地址：<https://unioncyclist.github.io/angry-3bm60-web/>（所有资源用相对路径请求；`localStorage` 按站点 origin 隔离）。每次推送 `main` 后由 GitHub Pages 自动重新构建。
 
-截至最近一次检查，GitHub Pages 尚未开启（API 与 `https://unioncyclist.github.io/angry-3bm60-web/` 均为 404）；本轮不包含 Pages 自动部署工作流或自定义域名。
+2026-12-15 已确认：`2259d3e` 推送后线上 `src/engine.js` 包含 `verticalDropToPlate`，GitHub Pages 实际页面加载新代码并在关卡 3 验证无浮空板。没有额外 GitHub Actions 工作流或自定义域名。
 
 ## 下一轮
 
 - 用正式美术资源替换占位弹种图标、BVVD、装甲材质、场景与界面装饰；音频按许可替换/补齐真实 BGM 与音效。
 - 对照上游截屏做视觉细调；补更多自动通关回放与极端场景回归。
-- 开启 GitHub Pages 并验证线上地址 `https://unioncyclist.github.io/angry-3bm60-web/`。
+- 继续在线上地址 <https://unioncyclist.github.io/angry-3bm60-web/> 验证；替换正式美术/音频后再发一次版本。

@@ -184,6 +184,6 @@ py -3.12 scripts/gameplay_oracle.py
 
 ## 8. 远端状态
 
-- 远端 `origin` 已配置为 `https://github.com/unioncyclist/angry-3bm60-web.git`；`main` 已推送并跟踪 `origin/main`（合并提交 `8a3ca6b`，保留远端初始 LICENSE 中的 WU HAOYANG 版权与上游 neoC 声明）。
-- GitHub Pages 尚未开启：检查 `https://api.github.com/repos/unioncyclist/angry-3bm60-web/pages` 与 `https://unioncyclist.github.io/angry-3bm60-web/` 均为 404；没有 GitHub Actions/Pages 自动部署工作流。
-- 开启步骤见 README「部署到 GitHub Pages（仓库已推送；Pages 等待开启）」。
+- 远端 `origin` 为 `https://github.com/unioncyclist/angry-3bm60-web.git`；`main` 已推送并跟踪 `origin/main`。合并提交 `8a3ca6b` 保留了远端初始 LICENSE 中的 WU HAOYANG 版权与上游 neoC 声明。
+- **GitHub Pages 已上线**：<https://unioncyclist.github.io/angry-3bm60-web/>。2026-12-15 推送 `2259d3e`（浮空钢板修复）后，从线上重新请求 `src/engine.js` 已包含 `verticalDropToPlate`；刷新用户 Chrome 的 GitHub Pages 窗口并进入关卡 3，开局结构稳定、无浮空板。
+- 站点从仓库根目录的 `main` 分支部署（`.nojekyll`）；没有自定义域名或额外 GitHub Actions 工作流。每次推送到 `main` 后由 GitHub Pages 自动重新构建。
