@@ -159,5 +159,6 @@ py -3.12 scripts/gameplay_oracle.py
 
 ## 8. 远端状态
 
-- 未设置任何 git remote；未执行 `git push`；没有 GitHub Actions/Pages 部署。
-- 部署步骤与所需许可见 README「部署到 GitHub Pages（等待许可，尚未执行）」。
+- 远端 `origin` 已配置为 `https://github.com/unioncyclist/angry-3bm60-web.git`；`main` 已推送并跟踪 `origin/main`（合并提交 `8a3ca6b`，保留远端初始 LICENSE 中的 WU HAOYANG 版权与上游 neoC 声明）。
+- GitHub Pages 尚未开启：检查 `https://api.github.com/repos/unioncyclist/angry-3bm60-web/pages` 与 `https://unioncyclist.github.io/angry-3bm60-web/` 均为 404；没有 GitHub Actions/Pages 自动部署工作流。
+- 开启步骤见 README「部署到 GitHub Pages（仓库已推送；Pages 等待开启）」。
