@@ -1,0 +1,98 @@
+{
+ "meta": {
+  "generated_by": "scripts/build-data.mjs",
+  "upstream_repo": "https://github.com/Neo-tang283/Angry-3bm60",
+  "upstream_file": "angry3bm60.py",
+  "fixed_fps": 60,
+  "slowmo": 30,
+  "runtime_constants": {
+   "G_REAL": 9.81,
+   "PX_PER_M": 30,
+   "G_MULT": 1400,
+   "GUIDE_TURN": 3.5,
+   "GUIDE_ACC": 0.05,
+   "GUIDE_MAXSP": 5,
+   "GUIDE_LIFE": 390,
+   "JET_T": 40,
+   "JET_GROW": 12,
+   "JET_SEQ_GAP": 10,
+   "JET_RAYS": 36,
+   "BOOM_T": 22,
+   "NUM_SHOTS": 10
+  }
+ },
+ "armors": {
+  "轧压均质": {
+   "name": "轧压均质",
+   "mul": 0.9,
+   "mul_fixed": null,
+   "color": [
+    95,
+    100,
+    110
+   ],
+   "hits": -1,
+   "snap": false,
+   "ke_pen": null,
+   "he_pen": null,
+   "trait": "特性: 轧压均质装甲钢 · 倍率0.9",
+   "intro": [
+    "轧制均质装甲钢(RHA), 厚度倍率0.9。"
+   ]
+  },
+  "铸造": {
+   "name": "铸造",
+   "mul": 1,
+   "mul_fixed": null,
+   "color": [
+    135,
+    138,
+    148
+   ],
+   "hits": -1,
+   "snap": false,
+   "ke_pen": null,
+   "he_pen": null,
+   "trait": "特性: 铸造装甲 · 倍率1.0",
+   "intro": [
+    "铸造装甲, 厚度倍率1.0。"
+   ]
+  },
+  "木头": {
+   "name": "木头",
+   "mul": 10,
+   "mul_fixed": null,
+   "color": [
+    120,
+    75,
+    35
+   ],
+   "hits": -1,
+   "snap": false,
+   "ke_pen": null,
+   "he_pen": 0.1,
+   "trait": "特性: 木质装甲 · 倍率10 · 爆炸等效×0.1",
+   "intro": [
+    "木头: 厚度倍率10, 同等效下实际厚度是钢的10倍。"
+   ]
+  },
+  "爆反": {
+   "name": "爆反",
+   "mul": 50,
+   "mul_fixed": 50,
+   "color": [
+    0,
+    90,
+    0
+   ],
+   "hits": 1,
+   "snap": true,
+   "ke_pen": null,
+   "he_pen": 5,
+   "trait": "特性: 接触即报废 · 贴附不下坠",
+   "intro": [
+    "爆炸反应装甲(ERA)块: 块体固定50mm不随等效变, 被任何弹种命中即引爆自身报废。"
+   ]
+  }
+ }
+}

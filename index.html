@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="愤怒的3BM60 网页复刻：拉弓、选弹、击穿 BVVD 的装甲，附带关卡编辑器。纯静态、零依赖、可离线运行。">
+  <title>愤怒的3BM60 · 战术弹道试验场</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b2033'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ee6b25' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f5edda'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">跳到游戏舞台</a>
+
+  <header class="page-head" id="page-head">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false"><circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/><path d="M16 1.5v7M16 23.5v7M1.5 16h7M23.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-title">愤怒的3BM60</span>
+        <span class="brand-sub">战术弹道试验场 · 网页复刻</span>
+      </div>
+    </div>
+    <div class="head-chips" aria-label="构建信息">
+      <span class="chip chip-live"><i aria-hidden="true"></i>LOCAL BUILD</span>
+      <span class="chip">纯静态 · 零依赖 · 可离线</span>
+      <span class="chip chip-orange">演习版 1.0</span>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="stage-frame">
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="stage-world" class="stage-world" data-mode="menu" data-renderer="loading">
+          <canvas id="stage" width="1800" height="1200" tabindex="-1" aria-label="愤怒的3BM60 游戏画面：拖拽弹弓瞄准、松手发射"></canvas>
+
+          <!-- ============ 主菜单 ============ -->
+          <section id="screen-menu" class="screen screen--menu" data-screen="menu" data-testid="screen-menu" tabindex="-1" aria-label="主菜单">
+            <div class="menu-card paper-card">
+              <p class="kicker menu-kicker"><span>战术手册 · 第 03 号</span><i aria-hidden="true"></i><span>弹道试验场</span></p>
+              <h1 class="menu-title">愤怒的<span class="title-accent">3BM60</span></h1>
+              <p class="menu-tagline">拉满弹弓，把 3BM60 送进 BVVD 的装甲里。</p>
+              <p class="menu-desc">从 54 种弹药里挑一发，读倾角、算穿深、破爆反，在逐帧弹道物理里把 BVVD 一个不剩地请出场。</p>
+              <ul class="menu-points" aria-label="玩法要点">
+                <li><span class="pt-no">01</span><span><b>54 种真实弹药</b> · 穿深衰减、跳弹、引信、射流扇形逐帧模拟</span></li>
+                <li><span class="pt-no">02</span><span><b>会塌的装甲</b> · 均质钢 / 铸造 / 木头 / 爆反各有脾气</span></li>
+                <li><span class="pt-no">03</span><span><b>关卡工坊</b> · 画板、贴爆反、配弹药，本地存档</span></li>
+              </ul>
+              <div class="menu-actions">
+                <button id="menu-start" class="btn btn-primary btn-lg" type="button" data-testid="menu-start">
+                  <span class="btn-label">开始作战</span><span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+                <button id="menu-editor" class="btn btn-outline btn-lg" type="button" data-testid="menu-editor">
+                  <span class="btn-label">关卡设计</span><span class="btn-glyph" aria-hidden="true">✎</span>
+                </button>
+              </div>
+              <p class="menu-hint"><kbd>Enter</kbd> / <kbd>Space</kbd> 开始作战 · <kbd>F1</kbd> 查看快捷键</p>
+            </div>
+
+            <aside class="menu-aside" aria-label="档案摘要">
+              <div class="aside-row"><span>弹药档案</span><b id="menu-stat-shells">54<small>种</small></b></div>
+              <div class="aside-row"><span>装甲材质</span><b>4<small>类</small></b></div>
+              <div class="aside-row"><span>自制关卡</span><b><span id="menu-stat-levels">2</span><small>/ 8</small></b></div>
+              <p class="aside-note">数据取自开源项目 Angry-3bm60 的弹药与装甲表；物理步长固定 60 赫兹。</p>
+            </aside>
+            <div class="menu-stamp" aria-hidden="true">
+              <span>演习用 · 非实弹</span>
+              <small>网页复刻 · 仅供娱乐</small>
+            </div>
+          </section>
+
+          <!-- ============ 选择关卡 ============ -->
+          <section id="screen-select" class="screen screen--select" data-screen="select" data-testid="screen-select" tabindex="-1" aria-label="选择关卡">
+            <header class="select-head paper-slab">
+              <div>
+                <p class="kicker">作战序列</p>
+                <h2 class="screen-title">选择关卡</h2>
+              </div>
+              <p id="select-meta" class="select-meta">共 2 关</p>
+            </header>
+            <div id="select-pager" class="select-pager" hidden>
+              <button id="select-prev" class="btn btn-mini" type="button">← 上一页</button>
+              <span id="select-page-indicator">1 / 1</span>
+              <button id="select-next" class="btn btn-mini" type="button">下一页 →</button>
+            </div>
+            <div id="select-grid" class="select-grid" role="group" aria-label="关卡列表"></div>
+            <p class="select-tip">点击关卡卡牌开始作战 · 滚轮翻页 · <kbd>ESC</kbd> 返回主菜单</p>
+          </section>
+
+          <!-- ============ 作战 ============ -->
+          <section id="screen-play" class="screen screen--play" data-screen="play" data-testid="screen-play" tabindex="-1" aria-label="作战画面">
+            <div id="play-hud" class="hud-bar" role="status" aria-label="作战状态"><span class="hud-item hud-level-wrap"><b id="hud-level" data-testid="hud-level">关卡1</b></span> <span class="hud-divider" aria-hidden="true"></span> <span class="hud-item"><span class="hud-label">剩余弹药数：</span><b id="ammo-total" data-testid="ammo-total" class="hud-num">0</b></span> <span class="hud-item"><span class="hud-label">剩余bvvd数：</span><b id="enemies-left" data-testid="enemies-left" class="hud-num">0</b></span></div>
+
+            <button id="shell-info-btn" class="shell-info-btn" type="button" data-testid="shell-info-btn" aria-controls="info-panel" aria-expanded="false" title="查看当前弹种详情">
+              <span id="shell-info-icon" class="shell-info-icon" aria-hidden="true"></span>
+              <span class="shell-info-meta"><b id="shell-info-name">—</b><small id="shell-info-typ">—</small></span>
+            </button>
+
+            <aside id="info-panel" class="info-panel paper-card" data-testid="info-panel" role="dialog" aria-label="弹种详情" hidden></aside>
+
+            <div id="ammo-dock" class="ammo-dock" aria-label="弹种选择栏">
+              <div id="ammo-bar" class="ammo-bar" role="group" aria-label="本关可用弹种"></div>
+              <div id="ammo-empty" class="ammo-empty" hidden>弹药耗尽 · 按 ESC 返回选关</div>
+            </div>
+
+            <p class="play-hint" aria-hidden="true">拖拽弹弓瞄准 · 松开即发射 · 滚轮 / <kbd>1</kbd>–<kbd>9</kbd> 换弹 · <kbd>F1</kbd> 快捷键</p>
+
+            <div id="result-overlay" class="result-overlay" data-testid="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+              <div id="result-card" class="result-card paper-card" data-result="win">
+                <p class="kicker result-kicker" id="result-kicker">作战报告</p>
+                <h2 id="result-title" class="result-title">胜利! BVVD被歼灭</h2>
+                <p id="result-desc" class="result-desc">靶场清空，弹道数据已归档。</p>
+                <dl class="result-stats">
+                  <div><dt>关卡</dt><dd id="result-level">1 · —</dd></div>
+                  <div><dt>剩余弹药</dt><dd id="result-ammo">0 发</dd></div>
+                  <div><dt>剩余 BVVD</dt><dd id="result-bvvd">0 个</dd></div>
+                </dl>
+                <div class="result-actions">
+                  <button id="btn-next" class="btn btn-primary" type="button" data-testid="btn-next"><span>下一关</span><kbd>N</kbd></button>
+                  <button id="btn-retry" class="btn btn-outline" type="button" data-testid="btn-retry"><span>重打本关</span><kbd>R</kbd></button>
+                  <button id="btn-select" class="btn btn-ghost" type="button" data-testid="btn-select"><span>返回选关</span><kbd>ESC</kbd></button>
+                </div>
+                <p id="result-hint" class="result-hint">按 N 进入下一关 · R 重打本关 · ESC 返回选关</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ 关卡编辑器 ============ -->
+          <section id="screen-edit" class="screen screen--edit" data-screen="edit" data-testid="screen-edit" tabindex="-1" aria-label="关卡编辑器">
+            <div class="edit-top">
+              <div id="level-slots" class="level-slots" role="tablist" aria-label="关卡槽位，滚轮横向滚动"></div>
+
+              <div class="edit-row2">
+                <div class="edit-row2-btns" role="group" aria-label="关卡操作">
+                  <button id="rename-level-btn" class="mini-btn mini-btn-blue" type="button" data-testid="rename-level-btn" title="修改当前关卡名称">改名</button>
+                  <button id="delete-level-btn" class="mini-btn mini-btn-red" type="button" data-testid="delete-level-btn" title="删除当前关卡（至少保留 1 关）">删关</button>
+                  <button id="ammo-panel-btn" class="mini-btn mini-btn-green" type="button" data-testid="ammo-panel-btn" aria-controls="ammo-panel" aria-expanded="false" title="配置本关弹舱">弹药</button>
+                </div>
+                <div class="edit-row2-right">
+                  <span id="editor-param" class="editor-param" data-testid="editor-param" aria-live="polite">T=100mm</span>
+                  <span id="editor-status" class="editor-status" data-testid="editor-status" role="status" aria-live="polite" data-state="saved">已保存</span>
+                  <button id="editor-save" class="mini-btn mini-btn-green" type="button" data-testid="editor-save" title="保存关卡到本地（S）">保存 <kbd>S</kbd></button>
+                  <button id="editor-clear" class="mini-btn mini-btn-red" type="button" data-testid="editor-clear" title="清空本关的装甲与 BVVD（X）">清空 <kbd>X</kbd></button>
+                  <button id="editor-exit" class="mini-btn" type="button" data-testid="editor-exit" title="返回主菜单（ESC）">返回 <kbd>ESC</kbd></button>
+                </div>
+              </div>
+
+              <div class="tool-row">
+                <div class="toolbar" role="toolbar" aria-label="编辑工具">
+                  <button id="tool-plate" class="tool-btn" type="button" data-testid="tool-plate" data-tool="plate" aria-pressed="true" title="装甲工具（快捷键 1）"><kbd>1</kbd><span>装甲</span></button>
+                  <button id="tool-pig" class="tool-btn" type="button" data-testid="tool-pig" data-tool="pig" aria-pressed="false" title="BVVD 放置工具（快捷键 2）"><kbd>2</kbd><span>BVVD</span></button>
+                  <button id="tool-erase" class="tool-btn" type="button" data-testid="tool-erase" data-tool="erase" aria-pressed="false" title="删除工具（快捷键 3）"><kbd>3</kbd><span>删除</span></button>
+                </div>
+                <p class="tool-tip" id="editor-tool-tip" aria-hidden="true">选择材质后拖拽画板 · 滚轮调厚度</p>
+              </div>
+
+              <div id="material-bar" class="material-bar" role="group" aria-label="装甲材质，滚轮切换"></div>
+            </div>
+
+            <div id="rename-box" class="rename-box paper-card" hidden>
+              <label for="rename-input">关卡改名 <small>最多 6 个字，中英文均可</small></label>
+              <input id="rename-input" data-testid="rename-input" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="输入新关卡名（空名不会覆盖）" aria-describedby="rename-hint">
+              <p id="rename-hint" class="rename-hint"><kbd>Enter</kbd> 或点击别处确认 · <kbd>ESC</kbd> 取消</p>
+            </div>
+
+            <div class="edit-help" role="note" aria-label="编辑器操作提示">
+              <p class="edit-help-main"><kbd>S</kbd> 保存 · <kbd>X</kbd> 清空本关 · <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> 切工具 · <kbd>ESC</kbd> 返回</p>
+              <p class="edit-help-sub">装甲：选材质拖拽画板，滚轮调厚度 T；爆反：点击贴到装甲板或 BVVD 表面；BVVD：点击放置，滚轮调半径；删除：点击移除；槽位与材质条上滚轮可横滚切换。</p>
+            </div>
+
+            <div id="ammo-modal" class="ammo-modal" hidden>
+              <div class="ammo-backdrop" aria-hidden="true"></div>
+              <section id="ammo-panel" class="ammo-panel paper-card" data-testid="ammo-panel" role="dialog" aria-modal="true" aria-labelledby="ammo-panel-title">
+                <header class="ammo-panel-head">
+                  <div class="ammo-panel-title">
+                    <p class="kicker">弹舱整备</p>
+                    <h2 id="ammo-panel-title">弹药配置</h2>
+                  </div>
+                  <p class="ammo-panel-desc">左：全部弹种（点击加入 1 发） · 右：本关弹舱（点击移除） · 滚轮滚动</p>
+                  <button id="ammo-panel-close" class="icon-btn" type="button" aria-label="关闭弹药面板" title="关闭（ESC）">×</button>
+                </header>
+                <div class="ammo-cols">
+                  <div class="ammo-col ammo-col-mag">
+                    <div class="ammo-col-head"><span>全部弹种 <em>点击加入</em></span><span id="ammo-mag-count">54 种</span></div>
+                    <div id="ammo-mag-list" class="ammo-list" role="listbox" aria-label="全部弹种"></div>
+                  </div>
+                  <div class="ammo-col ammo-col-bay">
+                    <div class="ammo-col-head"><span>本关弹舱 <em>点击移除</em></span><span id="ammo-bay-count">×0</span></div>
+                    <div id="ammo-bay-list" class="ammo-list" role="listbox" aria-label="本关弹舱"></div>
+                  </div>
+                </div>
+                <footer class="ammo-panel-foot">
+                  <span id="ammo-panel-foot-text">点左加弹 · 点右删弹 · 出战弹药 = 弹舱实载</span>
+                  <span class="ammo-foot-hint">左列悬停 2 秒查看信息 · <kbd>ESC</kbd> 关闭</span>
+                </footer>
+                <div id="ammo-hover-card" class="ammo-hover-card" data-testid="ammo-hover-card" role="tooltip" hidden></div>
+              </section>
+            </div>
+          </section>
+
+          <!-- ============ 常驻角标：帮助 / 背景音乐 ============ -->
+          <button id="help-btn" class="round-btn help-trigger" type="button" aria-label="快捷键说明（F1）" aria-controls="shortcut-help" aria-expanded="false" title="快捷键说明 F1">?</button>
+          <button id="bgm-toggle" class="round-btn bgm-toggle" type="button" data-testid="bgm-toggle" aria-pressed="true" aria-label="背景音乐开关" title="背景音乐：开">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="16" r="2.8" fill="currentColor"/></svg>
+            <span class="sr-only" id="bgm-sr-text">背景音乐：开</span>
+          </button>
+          <div id="shortcut-help" class="shortcut-help paper-card" role="dialog" aria-label="快捷键说明" hidden></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page-foot" id="page-foot">
+    <span><b>操作速览</b>：<kbd>Enter</kbd> 开始作战 · <kbd>ESC</kbd> 逐级返回 · <kbd>F1</kbd> 快捷键</span>
+    <span class="foot-source">灵感来源：Neo-tang283 / Angry-3bm60（非官方网页复刻）· 纯静态运行，无外部资源请求</span>
+  </footer>
+
+  <noscript>
+    <div class="noscript">本游戏需要启用 JavaScript。请通过 HTTP 静态服务器从仓库根目录打开本页。</div>
+  </noscript>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

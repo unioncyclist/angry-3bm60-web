@@ -1,0 +1,36 @@
+{
+  "generated_by": "scripts/build-data.mjs",
+  "upstream_repo": "https://github.com/Neo-tang283/Angry-3bm60",
+  "upstream_file": "angry3bm60.py",
+  "fixed_fps": 60,
+  "slowmo": 30,
+  "runtime_constants": {
+    "G_REAL": 9.81,
+    "PX_PER_M": 30,
+    "G_MULT": 1400,
+    "GUIDE_TURN": 3.5,
+    "GUIDE_ACC": 0.05,
+    "GUIDE_MAXSP": 5,
+    "GUIDE_LIFE": 390,
+    "JET_T": 40,
+    "JET_GROW": 12,
+    "JET_SEQ_GAP": 10,
+    "JET_RAYS": 36,
+    "BOOM_T": 22,
+    "NUM_SHOTS": 10
+  },
+  "upstream_commit": "00f5e74c6b5cda157c1508a1ac5ea6a222c62a60",
+  "upstream_files": {
+    "angry3bm60.py": "34c6f854403d1204e634d495d640909ff627ef8250cc86e576f85262a3659e0e",
+    "shells.csv": "7f90de04aa9b949ecd072f0b300dcb76a06fa26f16ee7b6f847d98aef4c50d5a",
+    "armors.csv": "d1b1fb669dcf96701e11f2eb327c36a6383bfa320cfbb51d1719553a01dd4c11",
+    "levels.json": "2abbeb0eee5c8c39a5b2a396eb1da972c5b91fccb490c45c8ba562d87997f2d9",
+    "README.md": "b7728d4f13b38bbcabcbba6053e1c62662bf3e40e035d5dee6b997c5f363bbc3",
+    "LICENSE": "e71492a2c59122802f6eacc07f055c5a90798d953e2b7872bb95eb4027719546"
+  },
+  "counts": {
+    "shells": 54,
+    "armors": 4,
+    "levels": 2
+  }
+}

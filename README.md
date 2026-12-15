@@ -1,0 +1,138 @@
+# 愤怒的3BM60 · 网页复刻
+
+> 把炮弹装进弹弓，对准 BVVD——用 900×600 的静态网页，复刻上游 [Neo-tang283/Angry-3bm60](https://github.com/Neo-tang283/Angry-3bm60) 的弹弓弹甲物理沙盒。
+
+这是面向 **GitHub Pages（纯静态、零运行时依赖）** 的浏览器移植：保留弹种数据、装甲规则、爆炸/射流判定、板与目标的物理、制导/攻顶和关卡编辑器；**美术与音频目前是占位实现**，后续轮次再替换。当前只在本地运行与测试，**没有配置或推送到任何远端**。
+
+![状态](https://img.shields.io/badge/build-static%20ESM-1f4d5c) ![测试](https://img.shields.io/badge/tests-unit%20%2B%20oracle%20%2B%20e2e-e67814)
+
+## 本地运行
+
+运行时不需要安装依赖、不需要打包。
+
+```powershell
+# 方式 A：仓库自带的零依赖静态服务器
+node scripts/serve.mjs
+# → http://127.0.0.1:4173/
+
+# 方式 B：Python 标准库
+python -m http.server 4173
+# → http://127.0.0.1:4173/
+```
+
+必须通过 HTTP 访问（ES Modules 与 `fetch` 不允许 `file://`）。直接用 `index.html` 双击打开会失败。
+
+## 已保留的玩法
+
+- **作战**：主菜单 → 选关 → 拖拽弹弓瞄准 → 松开发射；弹药显示在底栏，可点击、滚轮或数字键 1–9 换弹；右上角大图标打开完整弹种参数卡。
+- **物理与弹道**：固定 60Hz 步进、真实初速/质量换算、距离穿深衰减、重力与质量弹道系数、60 步瞄准预览。
+- **装甲与引信**：轧压均质 RHA、铸造、木头、爆反 ERA；倍率厚度、等效/爆炸等效区分、引信灵敏度、薄板穿而不炸、瞬发引信、HESH 糊板即爆、有限受击次数。
+- **穿深与跳弹**：动能穿深扣减、贯穿减速曲线、板/BVVD 两套强制跳弹角、BVVD 软组织消耗穿深并续飞。
+- **爆炸**：36 条扇形采样射线、逐层 `(剩余穿深-爆炸等效)/2`、严格 `rem > eff`、同股冻结/股间顺序生效、全圆补判与板遮挡、HE 隔板保护、射流可视化按 `reaches` 截断。
+- **高级弹种**：串联/三连 `jet_n`、HEAT 窄扇、HESH 半圆、制导 ATGM 的鼠标指向前半球转向/加速/极速/寿命自毁、TOW-2B 飞行中点击攻顶（`*75-105` 向下扇）。
+- **板/目标物理**：装甲板无支撑下坠与板间支撑、爆炸炸毁与视觉残留、BVVD 坠落、着地/砸落超速死亡、互砸、库仑摩擦、爆反宿主吸附跟随与宿主死亡连带消失。
+- **弹药与关卡生命周期**：`bay` 是唯一弹药来源（重复弹名叠加、未知弹名 `-1` 占位不参与计数）；重开本关恢复全部弹药和板；胜利优先于弹尽失败；空弹舱仍可发射首弹后判负（上游同款边界）。
+- **关卡编辑器**：装甲拖拽绘制、材质条、滚轮调 T / BVVD 半径、ERA 表面吸附（含预览与不可放置提示）、BVVD 放置、删除、改名（中文，最多 6 字）、新建/删除/切换关卡槽（最多 8 关）、弹药面板（全部 54 种 / 本关弹舱，增删、独立滚动、悬停 2 秒参数卡）、清空、保存。
+- **持久化**：浏览器 `localStorage` 替代桌面版 `levels.json`；修改保存在本机，刷新仍保留，可回到默认数据（清站点数据）。
+- **BGM 开关**：全模式常驻右下角；当前用 Web Audio 程序合成占位音效/背景节拍，首次用户手势后解锁。
+
+### 操作一览
+
+| 场景 | 操作 |
+|---|---|
+| 菜单 | 点击「开始作战」「关卡设计」；`Enter` / `Space` 进入选关；`Esc` 回退 |
+| 选关 | 点击卡牌进入；滚轮翻页；`Esc` 回主菜单 |
+| 作战 | 在弹弓弹丸上按住并向反方向拖拽（≤80px）→ 松开；拉距 ≤10px 取消 |
+| 换弹 | 底部图标点击；滚轮；数字键 `1–9`（按本关可用弹种在弹种表中的顺序） |
+| 导弹 | 飞行中移动鼠标指向弹头前方；TOW-2B 飞行中在战场空白处再点一次 = 指令起爆 |
+| 信息 | 点右上角当前弹种大图标；点面板外任意处关闭 |
+| 结算 | `N` 下一关（仅胜利）；`R` 重打；`Esc` 返回选关 |
+| 编辑器 | `1` 装甲 / `2` BVVD / `3` 删除；`S` 保存；`X` 清空本关；`Esc` 先关弹药面板，再退出 |
+| 改名 | 「改名」→ 输入（≤6 字）→ `Enter` / 点输入框外确认，`Esc` 取消 |
+
+完整机制规格与源码怪癖见 [docs/upstream-analysis.md](docs/upstream-analysis.md)。
+
+## 上游来源与许可
+
+- 上游仓库：<https://github.com/Neo-tang283/Angry-3bm60>
+- 参考 commit：`00f5e74c6b5cda157c1508a1ac5ea6a222c62a60`
+- 上游许可：MIT，`Copyright (c) 2026 neoC`。本仓库的 [LICENSE](LICENSE) 保留原版权声明；移植代码与数据同属 MIT。
+- [src/data/provenance.json](src/data/provenance.json) 记录了 `angry3bm60.py`、`shells.csv`、`armors.csv`、`levels.json` 等文件的 SHA-256。
+- `scripts/build-data.mjs` 从上游 CSV/JSON 生成 `src/data/shells.json`、`armors.json`、`levels-default.json`；运行时不再解析 CSV。
+
+### 与桌面版的显式差异（不改变玩法判定）
+
+1. **美术/音频**：不使用上游 `pic/` 或 `sound/` 资源。Canvas 程序绘制占位弹丸、装甲、BVVD 与战场；Web Audio 合成占位音效/BGM。后续轮次替换。
+2. **存储**：`levels.json` 是桌面版磁盘文件；网页使用 `localStorage`（带读取校验与默认回退）。
+3. **窗口缩放**：上游在非 3:2 窗口下存在画面/输入坐标错位；网页统一按舞台等比缩放并换算逻辑坐标。
+4. **改名输入**：上游鼠标点击改名后首次按键可能触发 `UnboundLocalError`；网页使用标准输入法/文本输入，避开该 bug。
+5. **保存时机**：上游画板/放置/删除/清空/调参后不自动保存、`Esc` 退出会丢失；网页保留 `S 保存`，并在改名/弹药/新建/删关即时保存、对放置/删除/清空等标脏并支持保存，离开编辑器/隐藏/刷新时自动保存（界面明示「已保存 ✓ / 未保存」）。
+6. **窗口/输入实现**：Web 端用 Pointer Events、`requestAnimationFrame` 固定 60Hz 累加器；仿真仍是无 `dt` 的逐帧公式，余量与上游完全一致。
+
+上游一些不那么符合直觉但确实生效的行为被保留并用测试锁定，例如：`normalize` 只显示不参与物理；`Plate.hp` 不参与判定；常规爆炸/射流是“每条射线各自全额穿深”而非共享预算；空弹舱仍可发射首弹；编辑器新放爆反的等效厚度取当前 `T`（初始 100）。详见分析文档。
+
+## 项目结构
+
+```text
+index.html            静态入口（GitHub Pages 根目录）
+styles.css            舞台与 HUD / 编辑器样式
+src/
+  constants.js        全部手感常量（逐项对照上游）
+  geometry.js         线段/旋转矩形/射线/扇形几何
+  engine.js           弹丸、板、BVVD、爆炸射线、坠落、编辑器吸附（纯逻辑）
+  data/               生成的数据表与来源哈希
+  icons.js            占位弹种图标（Canvas）
+  renderer.js         战场/编辑器场景渲染（Canvas）
+  main.js             状态机、输入、DOM 覆盖层、60Hz 循环
+  storage.js          关卡持久化与校验
+  audio.js            Web Audio 占位音效/BGM
+scripts/
+  build-data.mjs      上游数据 → 网页数据
+  serve.mjs           零依赖本地静态服务器
+  oracle_scenarios.py 上游 Python 对照向量生成器（开发测试用）
+  gameplay_oracle.py  上游整局/多帧运行对照向量生成器（开发测试用）
+  e2e.mjs             Playwright 真实浏览器端到端测试
+tests/                Node 内置测试运行器（node --test）+ fixtures 对照向量
+artifacts/            E2E 测试摘要与真实浏览器截图
+docs/                 上游分析、模块契约、测试报告
+upstream-repo/        上游参考克隆（.gitignore 排除；不参与静态站点发布）
+```
+
+## 测试
+
+运行时零依赖；测试需要安装一次开发依赖（`playwright-core` 仅用于驱动本机 Chrome，不下载浏览器）：
+
+```powershell
+npm install
+npm test             # 62 个测试：数据校验 + 几何 + 引擎 + 126 个上游 oracle 用例 + 12 个整局多帧对照
+npm run test:e2e     # 真实浏览器 E2E（Chrome，headless），29 项检查，并生成截图
+npm run test:all     # 以上两项一起跑
+```
+
+上游对照向量可用以下命令重建（需要 Python 3.10+ 与 `pygame`；可把 pygame 安装在仓库外的隔离目录或 `.oracle-deps`）。第二个生成器模拟上游 `handle_play` 的完整每帧更新顺序，重放多发射击并比较弹道飞行后的最终板/目标/弹药/特效状态：
+
+```powershell
+git clone --depth 1 https://github.com/Neo-tang283/Angry-3bm60.git upstream-repo   # 若本地还没有参考克隆
+python -m pip install --target .oracle-deps pygame==2.6.1
+$env:PYTHONPATH = ".oracle-deps"
+python scripts/oracle_scenarios.py
+py -3.12 scripts/gameplay_oracle.py   # Windows；其它平台用可加载 pygame 的 python 运行
+```
+
+完整测试结果、环境与证据索引见 [docs/test-report.md](docs/test-report.md)；截图在 `artifacts/screenshots/`，机器可读摘要见 `artifacts/e2e-summary.json`。
+
+## 部署到 GitHub Pages（等待许可，尚未执行）
+
+站点是仓库根目录的纯静态文件，无构建步骤、无后端：
+
+1. 新建 GitHub 仓库并推送当前代码（**需要用户明确许可**；当前没有远端）。
+2. 仓库 `Settings → Pages → Build and deployment` 选择 `Deploy from a branch`，分支 `main`、目录 `/ (root)`；`.nojekyll` 已提供。
+3. 所有资源用相对路径请求，项目页 `https://<user>.github.io/<repo>/` 可直接运行；`localStorage` 按站点 origin 隔离。
+
+不要在未获许可时推送；本轮不包含部署工作流、域名或任何远端配置。
+
+## 下一轮
+
+- 用正式美术资源替换占位弹种图标、BVVD、装甲材质、场景与界面装饰；音频按许可替换/补齐真实 BGM 与音效。
+- 对照上游截屏做视觉细调；补更多自动通关回放与极端场景回归。
+- 经用户明确许可后再初始化远端并发布 GitHub Pages。
