@@ -565,7 +565,11 @@ export function platesFall(plates, ground = GROUND) {
     if (sup !== null) {
       if (pl.vy) {
         const delta = sup - low[1];
-        if (delta < 8) pl.cy += delta;
+        // 只允许向下贴合支撑面（0 ≤ delta < 8）。上游对负 delta 也会直接上移，
+        // 但“支撑用对方 topEdge、贴合却按本板最低端”的近似会把板抬到接触范围之外，
+        // 下一帧再次失去支撑 → 永久下坠/弹回极限环（HE 把支架炸掉后的鬼畜抖动）。
+        // 已在支撑面以下的板就地停住，不再被向上弹回。
+        if (delta >= 0 && delta < 8) pl.cy += delta;
         pl.vy = 0.0;
         pl.refreshGeometry();
       }

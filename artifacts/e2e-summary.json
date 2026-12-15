@@ -1,5 +1,5 @@
 {
-  "passed": 29,
+  "passed": 30,
   "checks": [
     "初始加载：真实渲染器就绪，无 console/page 错误",
     "主菜单 → 选择关卡（2 张默认卡牌）",
@@ -29,7 +29,8 @@
     "删关：删除第 3 关后 levels 3→2，当前索引修正为 1，立即持久化",
     "390×844 窄屏：无横向溢出，3:2 舞台完整适配，仍可操作 ESC 回菜单",
     "持久化健壮性：损坏 JSON 回退默认 2 关",
-    "TOW-2B UI：真实发射 + 鼠标前半球制导改变 ghead + 再点画布触发攻顶射流"
+    "TOW-2B UI：真实发射 + 鼠标前半球制导改变 ghead + 再点画布触发攻顶射流",
+    "HE 抖动回归：真实浏览器中 M107 命中关卡 2 支架后，全部存活装甲板 0.8s 内零位移（修复前板 6 永久 18px 上下弹跳）"
   ],
   "browser": "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "viewport": "1280x900 + mobile 390x844",
@@ -51,7 +52,8 @@
     "15-mobile-editor.png",
     "16-mobile-menu.png",
     "17-tow2b-guided.png",
-    "18-tow2b-top-attack.png"
+    "18-tow2b-top-attack.png",
+    "19-he-stable.png"
   ],
-  "generatedAt": "2026-12-15T10:16:50.244Z"
+  "generatedAt": "2026-12-15T11:16:53.087Z"
 }

@@ -611,6 +611,57 @@ async function scenarioEdge(browser) {
   await context.close();
 }
 
+// ============================================================================
+// 场景 D：真实浏览器回归 —— HE（M107）炸塌支架后，装甲不再鬼畜抖动
+// ============================================================================
+async function scenarioHeStability(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" });
+  const { page, errors } = await openPage(context, "he-stability");
+  await byTestId(page, "menu-start").click();
+  await waitMode(page, "select");
+  await page.locator('[data-testid="level-card"][data-level-index="1"]').click();
+  await waitMode(page, "play");
+  // 关卡 2 可用弹种按弹种表序：M456, M392A2, M107, TOW-2A, TOW-2B → 数字键 3 选 M107 (HE)
+  await page.keyboard.press("3");
+  await page.waitForFunction(() => window.__app.getGame()?.shell.d.name === "M107");
+  await launchAtAngle(page, -10);
+  await waitShotSettled(page, 8000);
+  // 等抖振本应进入稳定循环的窗口（上游旧逻辑此时会以 ~7 帧周期无限 359↔377 弹跳）
+  await page.waitForTimeout(2300);
+  const series = [];
+  for (let i = 0; i < 9; i += 1) {
+    series.push(await page.evaluate(() => {
+      const g = window.__app.getGame();
+      return g.plates.map((p) => (p.alive ? p.cy : null));
+    }));
+    await page.waitForTimeout(100);
+  }
+  const alive = series[0].map((v) => v !== null);
+  assert.ok(alive.filter(Boolean).length >= 30, "HE 命中后应仍有大部分装甲板存活");
+  let maxRange = 0;
+  let worst = -1;
+  for (let i = 0; i < alive.length; i += 1) {
+    if (!alive[i]) continue;
+    const ys = series.map((row) => row[i]);
+    const range = Math.max(...ys) - Math.min(...ys);
+    if (range > maxRange) { maxRange = range; worst = i; }
+  }
+  assert.ok(maxRange < 1e-6, `HE 命中后仍有装甲板在持续移动：plate[${worst}] 0.8 秒内 y 波动 ${maxRange}`);
+  const state = await page.evaluate(() => {
+    const g = window.__app.getGame();
+    return {
+      over: g.over, plate6Alive: g.plates[6].alive, plate6Y: g.plates[6].cy,
+      pigsAlive: g.pigs.filter((p) => p.alive).length,
+    };
+  });
+  assert.equal(state.plate6Alive, true, "曾参与循环的板 6 应存活且稳定");
+  assert.equal(state.pigsAlive, 3, "该 HE 弹道不应带走任何 BVVD，便于锁定纯装甲稳定性");
+  await shot(page, "19-he-stable.png");
+  passed.push("HE 抖动回归：真实浏览器中 M107 命中关卡 2 支架后，全部存活装甲板 0.8s 内零位移（修复前板 6 永久 18px 上下弹跳）");
+  assert.deepEqual(errors, [], "场景 D 不应有浏览器错误");
+  await context.close();
+}
+
 async function main() {
   await startServer();
   const browser = await chromium.launch({
@@ -623,6 +674,7 @@ async function main() {
       ["A 默认关卡与真实射击", scenarioDefault],
       ["B 编辑器 / 自建关卡 / 通关 / 持久化", scenarioEditor],
       ["C 边界与攻顶导弹", scenarioEdge],
+      ["D HE 命中后的装甲稳定性回归", scenarioHeStability],
     ]) {
       process.stdout.write(`\n▶ ${name}\n`);
       await fn(browser);

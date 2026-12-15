@@ -10,384 +10,408 @@ TAP version 13
 # Subtest: 数据表：字段完整、名称唯一、数值有限
 ok 1 - 数据表：字段完整、名称唯一、数值有限
   ---
-  duration_ms: 0.9092
+  duration_ms: 0.8928
   type: 'test'
   ...
 # Subtest: 弹种分类覆盖：54 弹包含 APFSDS / HE / HEAT-FS / HESH / ATGM / ATGM-T
 ok 2 - 弹种分类覆盖：54 弹包含 APFSDS / HE / HEAT-FS / HESH / ATGM / ATGM-T
   ---
-  duration_ms: 0.1442
+  duration_ms: 0.2107
   type: 'test'
   ...
 # Subtest: 默认关卡：2 关、名字与板/目标/弹舱引用均合法
 ok 3 - 默认关卡：2 关、名字与板/目标/弹舱引用均合法
   ---
-  duration_ms: 0.5959
+  duration_ms: 0.6808
   type: 'test'
   ...
 # Subtest: 来源清单：上游 commit、文件哈希、计数与运行时生成时间解耦
 ok 4 - 来源清单：上游 commit、文件哈希、计数与运行时生成时间解耦
   ---
-  duration_ms: 0.1881
+  duration_ms: 0.1921
   type: 'test'
   ...
 # Subtest: 关键换算常量与上游默认值一致
 ok 5 - 关键换算常量与上游默认值一致
   ---
-  duration_ms: 0.098
+  duration_ms: 0.0993
   type: 'test'
   ...
 # Subtest: 上游数据：54 弹种 / 4 装甲 / 2 默认关，且来源哈希已记录
 ok 6 - 上游数据：54 弹种 / 4 装甲 / 2 默认关，且来源哈希已记录
   ---
-  duration_ms: 0.738
+  duration_ms: 0.7301
   type: 'test'
   ...
 # Subtest: 数据换算：3BM60 穿深/初速/衰减、9M117M1 串联、TOW-2B 攻顶
 ok 7 - 数据换算：3BM60 穿深/初速/衰减、9M117M1 串联、TOW-2B 攻顶
   ---
-  duration_ms: 0.6987
+  duration_ms: 0.695
   type: 'test'
   ...
 # Subtest: Shell.pen：距离衰减（APFSDS 15% / APCR 50% / 其他 35%）再扣 worn
 ok 8 - Shell.pen：距离衰减（APFSDS 15% / APCR 50% / 其他 35%）再扣 worn
   ---
-  duration_ms: 0.4914
+  duration_ms: 0.498
   type: 'test'
   ...
 # Subtest: pierceSlowK：20% 内无损，50% 时封底 0.61，化学能再乘 0.8
 ok 9 - pierceSlowK：20% 内无损，50% 时封底 0.61，化学能再乘 0.8
   ---
-  duration_ms: 0.1296
+  duration_ms: 0.1617
   type: 'test'
   ...
 # Subtest: Shell.step：非制导弹丸重力用 GRAVITY×grav，位置累加
 ok 10 - Shell.step：非制导弹丸重力用 GRAVITY×grav，位置累加
   ---
-  duration_ms: 0.2045
+  duration_ms: 0.2229
   type: 'test'
   ...
 # Subtest: Shell.step：导弹只在前半球朝鼠标转向，限速/加速度/自毁与重力下垂封顶
 ok 11 - Shell.step：导弹只在前半球朝鼠标转向，限速/加速度/自毁与重力下垂封顶
   ---
-  duration_ms: 0.3286
+  duration_ms: 0.3303
   type: 'test'
   ...
 # Subtest: createGame：默认关卡 1 → 35 板/3 目标/5 发，首弹按弹种表顺序选 M62 shell
 ok 12 - createGame：默认关卡 1 → 35 板/3 目标/5 发，首弹按弹种表顺序选 M62 shell
   ---
-  duration_ms: 1.558
+  duration_ms: 1.1423
   type: 'test'
   ...
 # Subtest: 瞄准/拉弓：60px 抓取、80px 拉距钳制、≤10px 取消、发射扣 1 发并按 v0 换算
 ok 13 - 瞄准/拉弓：60px 抓取、80px 拉距钳制、≤10px 取消、发射扣 1 发并按 v0 换算
   ---
-  duration_ms: 0.4116
+  duration_ms: 0.2582
   type: 'test'
   ...
 # Subtest: 选弹/滚轮/数字键：只选有弹的弹种；换弹生成新的 ready 弹
 ok 14 - 选弹/滚轮/数字键：只选有弹的弹种；换弹生成新的 ready 弹
   ---
-  duration_ms: 0.4749
+  duration_ms: 0.3652
   type: 'test'
   ...
 # Subtest: hitPlate：垂直动能穿透扣等效厚度、掉速、冷却并续飞
 ok 15 - hitPlate：垂直动能穿透扣等效厚度、掉速、冷却并续飞
   ---
-  duration_ms: 0.7184
+  duration_ms: 1.1428
   type: 'test'
   ...
 # Subtest: hitPlate：未穿弹体消失并飘字；跳弹不扣弹体且速度按公式反弹
 ok 16 - hitPlate：未穿弹体消失并飘字；跳弹不扣弹体且速度按公式反弹
   ---
-  duration_ms: 0.4011
+  duration_ms: 0.46
   type: 'test'
   ...
 # Subtest: hitPlate：薄板穿过不吃引信；瞬发引信撞击即爆并销毁附近目标
 ok 17 - hitPlate：薄板穿过不吃引信；瞬发引信撞击即爆并销毁附近目标
   ---
-  duration_ms: 0.6545
+  duration_ms: 0.7396
   type: 'test'
   ...
 # Subtest: fanDamage：全圆 36 射线逐层扣穿深、半穿时未穿飘字；穿不透墙保护墙后目标
 ok 18 - fanDamage：全圆 36 射线逐层扣穿深、半穿时未穿飘字；穿不透墙保护墙后目标
   ---
-  duration_ms: 0.1718
+  duration_ms: 0.1784
   type: 'test'
   ...
 # Subtest: fanDamage：爆心圆内全圆补杀；无板时大半径 HE 杀死四周目标
 ok 19 - fanDamage：爆心圆内全圆补杀；无板时大半径 HE 杀死四周目标
   ---
-  duration_ms: 0.124
+  duration_ms: 0.0949
   type: 'test'
   ...
 # Subtest: 串联破甲：第一股炸掉爆反，第二股对开洞后的构型继续击穿
 ok 20 - 串联破甲：第一股炸掉爆反，第二股对开洞后的构型继续击穿
   ---
-  duration_ms: 0.1518
+  duration_ms: 0.1437
   type: 'test'
   ...
 # Subtest: HEAT 单股打不穿厚甲后墙且未穿字；T152 HESH 半圆只向前
 ok 21 - HEAT 单股打不穿厚甲后墙且未穿字；T152 HESH 半圆只向前
   ---
-  duration_ms: 0.153
+  duration_ms: 0.1653
   type: 'test'
   ...
 # Subtest: hitPlate：ERA 被任何弹种命中即报废；瞬发先爆炸后报废；动能弹继续飞
 ok 22 - hitPlate：ERA 被任何弹种命中即报废；瞬发先爆炸后报废；动能弹继续飞
   ---
-  duration_ms: 0.1377
+  duration_ms: 0.1426
   type: 'test'
   ...
 # Subtest: plates_fall：无支撑板每帧 +0.4 加速下坠；单板落地停住；搭在下方板上则不动
 ok 23 - plates_fall：无支撑板每帧 +0.4 加速下坠；单板落地停住；搭在下方板上则不动
   ---
-  duration_ms: 0.2622
+  duration_ms: 0.2939
   type: 'test'
   ...
 # Subtest: eraFollow：宿主移动时爆反保持偏移同步；宿主死亡时一起消失
 ok 24 - eraFollow：宿主移动时爆反保持偏移同步；宿主死亡时一起消失
   ---
-  duration_ms: 0.134
+  duration_ms: 0.1791
   type: 'test'
   ...
 # Subtest: Pig：静止地面、自由下落并着地、vy>阈值落地砸死
 ok 25 - Pig：静止地面、自由下落并着地、vy>阈值落地砸死
   ---
-  duration_ms: 0.3871
+  duration_ms: 0.4053
   type: 'test'
   ...
 # Subtest: stepGame：胜利优先于弹药结算；弹药用尽且有存活目标 → 失败
 ok 26 - stepGame：胜利优先于弹药结算；弹药用尽且有存活目标 → 失败
   ---
-  duration_ms: 0.4026
+  duration_ms: 0.4021
   type: 'test'
   ...
 # Subtest: stepGame：完整发射后自动换下一发；弹药全空后最终失败；击杀最后目标判胜
 ok 27 - stepGame：完整发射后自动换下一发；弹药全空后最终失败；击杀最后目标判胜
   ---
-  duration_ms: 0.7168
+  duration_ms: 0.5487
   type: 'test'
   ...
 # Subtest: stepEffects：jets/booms/parts/floats 按各自时长递减并移除
 ok 28 - stepEffects：jets/booms/parts/floats 按各自时长递减并移除
   ---
-  duration_ms: 0.2307
+  duration_ms: 0.1889
   type: 'test'
   ...
 # Subtest: 编辑器 eraSnap：贴钢板表面法向、固定块体 50/ln34、等价厚度取 T 或默认 30
 ok 29 - 编辑器 eraSnap：贴钢板表面法向、固定块体 50/ln34、等价厚度取 T 或默认 30
   ---
-  duration_ms: 0.2305
+  duration_ms: 0.2361
   type: 'test'
   ...
 # Subtest: 编辑器 eraSnap：贴 BVVD 圆周，切向角度；悬空返回 null
 ok 30 - 编辑器 eraSnap：贴 BVVD 圆周，切向角度；悬空返回 null
   ---
-  duration_ms: 0.126
+  duration_ms: 0.1222
   type: 'test'
   ...
 # Subtest: 编辑器 pickEditorTarget：优先 BVVD，其次板；命中半径 +10 / pad 6
 ok 31 - 编辑器 pickEditorTarget：优先 BVVD，其次板；命中半径 +10 / pad 6
   ---
-  duration_ms: 0.1201
+  duration_ms: 0.1658
   type: 'test'
   ...
 # Subtest: createEmptyLevel 与 spawnLevel 的缺失弹种占位/默认值
 ok 32 - createEmptyLevel 与 spawnLevel 的缺失弹种占位/默认值
   ---
-  duration_ms: 0.121
+  duration_ms: 0.1145
   type: 'test'
   ...
 # Subtest: Pig.physics：落在水平板上停稳；斜坡上静态/动态稳态与上游一致（小幅漂移）
 ok 33 - Pig.physics：落在水平板上停稳；斜坡上静态/动态稳态与上游一致（小幅漂移）
   ---
-  duration_ms: 1.2408
+  duration_ms: 1.4561
   type: 'test'
   ...
 # Subtest: gameplay oracle 夹具健康度：12 个整局场景
 ok 34 - gameplay oracle 夹具健康度：12 个整局场景
   ---
-  duration_ms: 0.7971
+  duration_ms: 0.7674
   type: 'test'
   ...
 # Subtest: 整局/多帧对照：真实输入动作 + stepGame 与上游 handle_play 更新顺序一致
 ok 35 - 整局/多帧对照：真实输入动作 + stepGame 与上游 handle_play 更新顺序一致
   ---
-  duration_ms: 132.1699
+  duration_ms: 150.4481
   type: 'test'
   ...
 # Subtest: segClosest：端点钳制与最近点
 ok 36 - segClosest：端点钳制与最近点
   ---
-  duration_ms: 1.3071
+  duration_ms: 1.4911
   type: 'test'
   ...
 # Subtest: segSegDist：相交为 0，平行/倾斜取端点最小距离
 ok 37 - segSegDist：相交为 0，平行/倾斜取端点最小距离
   ---
-  duration_ms: 0.2708
+  duration_ms: 0.1942
   type: 'test'
   ...
 # Subtest: segRectHit：轴对齐水平板正面穿入，法线朝来弹侧
 ok 38 - segRectHit：轴对齐水平板正面穿入，法线朝来弹侧
   ---
-  duration_ms: 0.293
+  duration_ms: 0.2931
   type: 'test'
   ...
 # Subtest: segRectHit：起点在板体内返回 null（穿出不重复判定）
 ok 39 - segRectHit：起点在板体内返回 null（穿出不重复判定）
   ---
-  duration_ms: 0.0894
+  duration_ms: 0.0809
   type: 'test'
   ...
 # Subtest: segRectHit：slack 扩展命中区，错过返回 null
 ok 40 - segRectHit：slack 扩展命中区，错过返回 null
   ---
-  duration_ms: 0.1818
+  duration_ms: 0.1424
   type: 'test'
   ...
 # Subtest: segRectHit：旋转 90° 的竖板从左侧命中
 ok 41 - segRectHit：旋转 90° 的竖板从左侧命中
   ---
-  duration_ms: 0.2
+  duration_ms: 0.1906
   type: 'test'
   ...
 # Subtest: raySegLen：射线与线段求交、长度上限与 t>2 门槛
 ok 42 - raySegLen：射线与线段求交、长度上限与 t>2 门槛
   ---
-  duration_ms: 0.1408
+  duration_ms: 0.1558
   type: 'test'
   ...
 # Subtest: inFan：跨 0° 扇形、全圆与外侧
 ok 43 - inFan：跨 0° 扇形、全圆与外侧
   ---
-  duration_ms: 0.1249
+  duration_ms: 0.1786
   type: 'test'
   ...
 # Subtest: 跳弹公式：切向保留 85%，法向反向 25%
 ok 44 - 跳弹公式：切向保留 85%，法向反向 25%
   ---
-  duration_ms: 0.2749
+  duration_ms: 0.2559
   type: 'test'
   ...
 # Subtest: plateSeg 与 platePointHit
 ok 45 - plateSeg 与 platePointHit
   ---
-  duration_ms: 0.4026
+  duration_ms: 0.4356
   type: 'test'
   ...
 # Subtest: oracle · geometry · seg_closest
 ok 46 - oracle · geometry · seg_closest
   ---
-  duration_ms: 1.2538
+  duration_ms: 1.8196
   type: 'test'
   ...
 # Subtest: oracle · geometry · seg_dist
 ok 47 - oracle · geometry · seg_dist
   ---
-  duration_ms: 0.2547
+  duration_ms: 0.2822
   type: 'test'
   ...
 # Subtest: oracle · geometry · seg_seg_dist
 ok 48 - oracle · geometry · seg_seg_dist
   ---
-  duration_ms: 0.1608
+  duration_ms: 0.1788
   type: 'test'
   ...
 # Subtest: oracle · geometry · ray_seg_len
 ok 49 - oracle · geometry · ray_seg_len
   ---
-  duration_ms: 0.1179
+  duration_ms: 0.1808
   type: 'test'
   ...
 # Subtest: oracle · geometry · in_fan
 ok 50 - oracle · geometry · in_fan
   ---
-  duration_ms: 0.1639
+  duration_ms: 0.1673
   type: 'test'
   ...
 # Subtest: oracle · geometry · seg_rect_hit
 ok 51 - oracle · geometry · seg_rect_hit
   ---
-  duration_ms: 0.4052
+  duration_ms: 0.386
   type: 'test'
   ...
 # Subtest: oracle · ricochet
 ok 52 - oracle · ricochet
   ---
-  duration_ms: 0.1751
+  duration_ms: 0.1551
   type: 'test'
   ...
 # Subtest: oracle · pierce_slow_k
 ok 53 - oracle · pierce_slow_k
   ---
-  duration_ms: 0.3893
+  duration_ms: 0.628
   type: 'test'
   ...
 # Subtest: oracle · shell_pen
 ok 54 - oracle · shell_pen
   ---
-  duration_ms: 0.8365
+  duration_ms: 0.8116
   type: 'test'
   ...
 # Subtest: oracle · shell_angle
 ok 55 - oracle · shell_angle
   ---
-  duration_ms: 0.5704
+  duration_ms: 0.5876
   type: 'test'
   ...
 # Subtest: oracle · shell_launch / guided step
 ok 56 - oracle · shell_launch / guided step
   ---
-  duration_ms: 0.6435
+  duration_ms: 0.5332
   type: 'test'
   ...
 # Subtest: oracle · hit_plate（20 个场景）
 ok 57 - oracle · hit_plate（20 个场景）
   ---
-  duration_ms: 3.7309
+  duration_ms: 3.5542
   type: 'test'
   ...
 # Subtest: oracle · fan_damage（6 个场景）
 ok 58 - oracle · fan_damage（6 个场景）
   ---
-  duration_ms: 1.1018
+  duration_ms: 0.9784
   type: 'test'
   ...
 # Subtest: oracle · plates_fall（3 个场景）
 ok 59 - oracle · plates_fall（3 个场景）
   ---
-  duration_ms: 0.6053
+  duration_ms: 0.678
   type: 'test'
   ...
 # Subtest: oracle · pig_physics（6 个场景）
 ok 60 - oracle · pig_physics（6 个场景）
   ---
-  duration_ms: 1.2382
+  duration_ms: 1.0896
   type: 'test'
   ...
 # Subtest: oracle · level_spawn（2 个默认关）
 ok 61 - oracle · level_spawn（2 个默认关）
   ---
-  duration_ms: 1.4239
+  duration_ms: 1.3869
   type: 'test'
   ...
 # Subtest: oracle 夹具健康度：126 个用例、校验和与元数据
 ok 62 - oracle 夹具健康度：126 个用例、校验和与元数据
   ---
-  duration_ms: 0.1064
+  duration_ms: 0.105
   type: 'test'
   ...
-1..62
-# tests 62
+# Subtest: 回归：HE 命中后，关卡 2 的装甲板与爆反不再永久上下鬼畜（θ=-10°）
+ok 63 - 回归：HE 命中后，关卡 2 的装甲板与爆反不再永久上下鬼畜（θ=-10°）
+  ---
+  duration_ms: 129.0123
+  type: 'test'
+  ...
+# Subtest: 回归：HE 命中后的 4 个曾复现角度（-65/-50/-27.5/-10）全部稳定
+ok 64 - 回归：HE 命中后的 4 个曾复现角度（-65/-50/-27.5/-10）全部稳定
+  ---
+  duration_ms: 317.9704
+  type: 'test'
+  ...
+# Subtest: 回归：重叠的支撑面不得把下落板向上弹飞（负 gap 只停住，不上移）
+ok 65 - 回归：重叠的支撑面不得把下落板向上弹飞（负 gap 只停住，不上移）
+  ---
+  duration_ms: 0.1842
+  type: 'test'
+  ...
+# Subtest: 对照组：正 gap<8 的正常向下贴合仍然生效
+ok 66 - 对照组：正 gap<8 的正常向下贴合仍然生效
+  ---
+  duration_ms: 0.0965
+  type: 'test'
+  ...
+1..66
+# tests 66
 # suites 0
-# pass 62
+# pass 66
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 256.7509
+# duration_ms 633.5649
 
 > angry-3bm60-web@0.1.0 test:e2e
 > node scripts/e2e.mjs
@@ -399,7 +423,9 @@ ok 62 - oracle 夹具健康度：126 个用例、校验和与元数据
 
 ▶ C 边界与攻顶导弹
 
-E2E PASS：29 项检查，用时 15.0s
+▶ D HE 命中后的装甲稳定性回归
+
+E2E PASS：30 项检查，用时 20.6s
   ✓ 初始加载：真实渲染器就绪，无 console/page 错误
   ✓ 主菜单 → 选择关卡（2 张默认卡牌）
   ✓ 选关 ESC 返回主菜单；Enter 重新进入选关
@@ -429,3 +455,4 @@ E2E PASS：29 项检查，用时 15.0s
   ✓ 390×844 窄屏：无横向溢出，3:2 舞台完整适配，仍可操作 ESC 回菜单
   ✓ 持久化健壮性：损坏 JSON 回退默认 2 关
   ✓ TOW-2B UI：真实发射 + 鼠标前半球制导改变 ghead + 再点画布触发攻顶射流
+  ✓ HE 抖动回归：真实浏览器中 M107 命中关卡 2 支架后，全部存活装甲板 0.8s 内零位移（修复前板 6 永久 18px 上下弹跳）

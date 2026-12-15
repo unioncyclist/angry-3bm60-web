@@ -1,6 +1,6 @@
 # 本地测试报告（Round 1）
 
-日期：2026-12-15（Asia/Shanghai）  
+日期：2026-12-15（Asia/Shanghai）；含第二轮 HE 装甲抖动热修复
 工作目录：`D:\tigerwebgame`  
 状态：**本地测试通过；未配置远端、未推送任何内容。**
 
@@ -8,11 +8,11 @@
 
 | 检验 | 结果 | 用时 | 说明 |
 |---|---:|---:|---|
-| `npm test`（Node 内置 runner） | **62 / 62 通过** | ~0.24s | 5 数据 + 10 几何 + 28 引擎 + 17 上游单点对照 + 2 整局多帧对照 |
-| `npm run test:e2e`（真实 Chrome） | **29 / 29 项检查通过** | ~15s | 3 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败 |
+| `npm test`（Node 内置 runner） | **66 / 66 通过** | ~0.66s | 5 数据 + 10 几何 + 28 引擎 + 17 上游单点对照 + 2 整局多帧对照 + 4 HE 抖动回归 |
+| `npm run test:e2e`（真实 Chrome） | **30 / 30 项检查通过** | ~21s | 4 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败 |
 | 上游 oracle 夹具 | **126 cases** | — | 直接执行上游 `angry3bm60.py` headless 得到，文件 SHA-256 `3c465ffa…be89a0` |
 | 整局 gameplay oracle | **12 scenarios / 多发射击** | — | 上游 `handle_play` 更新块的集成对照；总帧数、每发帧数、胜负、弹药、板/目标/飘字/射流全部一致 |
-| 浏览器截图 | **18 张** | — | `artifacts/screenshots/01…18`，覆盖菜单/选关/作战/信息/帮助/编辑器/弹药/结算/移动端/攻顶 |
+| 浏览器截图 | **19 张** | — | `artifacts/screenshots/01…19`，覆盖菜单/选关/作战/信息/帮助/编辑器/弹药/结算/移动端/攻顶/HE 稳定 |
 
 机器可读 E2E 摘要：`artifacts/e2e-summary.json`。
 
@@ -33,6 +33,7 @@
 | `tests/engine.test.mjs` | 28 | 数据换算；穿深距离衰减；减速曲线；重力弹道/导弹前半球转向/加速/极速/自毁/下垂封顶；默认关卡生成；拉弓/取消/扣弹；选弹/滚轮/数字键；动能穿板与冷却；跳弹/未穿；薄板引信；瞬发 HE；36 射线扇形与遮挡；全圆补杀；串联破甲打 ERA+主甲；HEAT 窄扇；HESH 半圆；ERA 动能/瞬发顺序；板坠落；ERA 跟随；BVVD 地面/坠落/砸死/坡度；胜负优先级；特效计时；ERA 吸附（板/BVVD）；编辑器拾取；空弹舱占位与默认字段 |
 | `tests/parity.test.mjs` | 17（驱动 **126** 个 fixture cases） | 上游 Python 单点对照：geometry 51、ricochet 1、pierce_slow_k 1、shell_pen 18、shell_angle 12、shell_launch 6、hit_plate 20、fan_damage 6、plates_fall 3、pig_physics 6、level_spawn 2 |
 | `tests/gameplay-parity.test.mjs` | 2（驱动 **12** 个整局场景） | 用真实动作 `startAim/updateAim/releaseAim/stepGame` 重放上游 `handle_play` 更新顺序；比较每发帧数、总帧数、弹药、胜负、弹丸轨迹终态、每个板与目标、飘字、booms、jets |
+| `tests/regressions.test.mjs` | 4 | **HE 装甲抖动回归**：关卡 2 用 M107 在 4 个曾复现的角度命中后 900+ 帧全场零位移；负 gap 不再向上瞬移；正 gap<8 的向下贴合仍生效 |
 
 ### 上游对照 fixture（`tests/fixtures/oracle_vectors.json`）
 
@@ -92,6 +93,28 @@
 3. 真实拖拽平射；鼠标移到前上方 (700,200)；等待飞行 26+ 帧，核对状态仍 `fly` 且 `ghead<0`（前半球制导生效）。
 4. 在画布空白处再点一次 → 立即攻顶爆炸（产生 jets/或直接击杀/胜利）；0 console/page 错误。
 
+### 场景 D：HE 装甲抖动回归（第二轮修复）
+
+1. 主菜单 → 选关 → 进入默认关卡 2「俄联邦的力量」；数字键 `3` 选中 `M107`（HE）。
+2. 真实拖拽按 θ=-10° 发射；等首发结算并自动换弹后，通过 `window.__app.getGame().plates` 采样。
+3. 命中后 2.3s（上游旧逻辑此时已进入永久循环）开始，连续 0.8s、每 100ms 采样一次全部存活板的 `cy`：
+   最大波动必须 `< 1e-6`；断言板 6 存活、3 个 BVVD 均存活。
+4. 结果：**全部存活板 0.8s 内位移为 0**，新截图 `artifacts/screenshots/19-he-stable.png`；0 console/page 错误。
+
+### HE 抖动问题的根因与修复（第二轮）
+
+- **复现数据**：默认关卡 2（俄联邦的力量），强制选 `M107` 后以多个角度发射；θ ∈ {-65, -50, -27.5, -10} 出现持续抖动。以 θ=-10° 为例：
+  - 命中前板 6：`cx=497, cy=360, ln≈78.7, t=10, ang≈-25.1°`，其上有 3 块 ERA（索引 32/33/35）。
+  - 旧逻辑在第 60 帧左右：板 6 `cy=377.302`，唯一候选支撑为铸造板 15（`topEdge().y=376`，接触距离 9.86 < 13，`cp.y >= cy-2`）。本板最低长轴端点约在 y=394，`gap = 376 − 394 ≈ −18`。
+  - `platesFall` 旧代码只要 `delta < 8` 就执行 `pl.cy += delta`，把板 6 直接上移到 `cy=359.302`；这一移动反而让板离开支撑板的接触范围，下一帧不再被支撑 → 加速下坠 → 约 7 帧后再次被“吸回” → 无限循环（359.3 ↔ 377.3，周期约 7 帧；ERA 跟随同跳）。这是上游 `angry3bm60.py:1355-1357` 的支撑高度近似 bug，并非渲染抖动。
+- **修复**（`src/engine.js` `platesFall`）：仅当 `0 ≤ delta < 8` 时向下贴合；`delta < 0`（板已在支撑面之下/重叠）时只把 `vy` 归零并停在原地，不再向上弹。`delta ≥ 8` 的原有“停住但不贴合”行为保持不变。
+- **为什么不是掩盖症状**：修正的是上移方向本身——下坠中的板永远不应被支撑面向上吸回；正常下落、向下贴合、板-板/板-地支撑和爆反跟随均保留。上游单点/整局对照（126 + 12 场景）仍全部通过，因为被修正的只是上游原先会进入极限环的支路；这是对上游 bug 的有意偏离，已记入 README 差异清单。
+- **扫描证据**（离线 JS 引擎，修复后）：
+  - 默认关卡 2 的 M107 在 -85°…20° 范围（每 5°）共 22 个角度：**22/22 稳定**。旧代码在更细的 2.5° 网格上有 4 个角度复现（-65/-50/-27.5/-10）；以 θ=-65° 为例，板 6 在末 900 帧里发生 180 次方向翻转。
+  - 关卡 1/2 × 弹种 {M107, 3OF45, T152, M456} × 22 个角度 = **176 个爆炸/穿甲单发场景**：静置 1200 帧后全部零位移。
+  - 120 组随机的 2–5 连发序列（混合 M107/M456/T152/3OF45/M829A3/M62，角度随机）：**0 组抖动、0 组超时**。
+  - E2E 场景 D 在真实 Chrome 中复测通过。
+
 ## 5. 已验证的关键行为清单
 
 - 固定 60Hz 步进；重力/初速/穿深衰减/质量弹道系数与上游逐位一致（oracle）。
@@ -100,6 +123,7 @@
 - BVVD 动能穿透/跳弹/瞬发爆炸、软组织消耗、砸死、互砸、板托怪癖。
 - 编辑器所有入口、阈值与上游一致（20px 才成板、初始 T=100、T≥20 步长 10 否则 1、r ±2 clamp 10–30、ERA 首次吸附 `eq=T`、弹药插入位置取 min(len, global index)、最多 8 关）。
 - 静态运行：无 CDN、无外链字体/图片/音频；所有数据 fetch 相对于 `import.meta.url`；页面初始化实际请求全部 200。
+- HE 支架坍塌后装甲稳定：`platesFall` 负 gap 不再上吸，修复后的回归测试 + 真实浏览器 E2E 锁定；爆反仍正常跟随宿主稳定停下。
 
 ## 6. 尚未自动化 / 已知差异
 
@@ -108,6 +132,7 @@
 - **触屏多指**：实现基于 Pointer Events；E2E 在桌面鼠标 + 移动视口下验证，未做真机触摸手势测试。
 - **默认关卡整局通关**：已验证默认关卡真实单发命中与多种整局/多帧结果（含 L0 五发弹尽失败）；未写脚本证明“默认两关都能用真实操作通关”。自建靶场走通了真实通关全链路。
 - **有意 UX 差异**：信息面板内点击不关闭（便于滚动/选择文字）；编辑器所有工具都会预计算 hover 高亮（上游仅删除工具高亮）；离开编辑器/隐藏/刷新自动保存 dirty；选关摘要/进度等表现层增强。详见 README 与 `docs/upstream-analysis.md`。
+- **有意机制修复**：`platesFall` 不再对负 gap 把板向上吸回（上游 HE 后板 6+ERA 永久鬼畜循环的根因）；其余判定顺序、数值和正常贴合行为保持与上游一致。上游 126 单点 + 12 整局对照仍全部通过。
 - **占位美术**：所有图标/弹丸/BVVD/场景/UI 装饰均为原创 Canvas/CSS 占位实现，不含上游 `pic/` 或 `sound/` 资源；后续轮次替换。
 
 ## 7. 复现
@@ -127,6 +152,7 @@ py -3.12 scripts/gameplay_oracle.py
 
 - [01-menu.png](../artifacts/screenshots/01-menu.png) · [02-select.png](../artifacts/screenshots/02-select.png) · [03-play.png](../artifacts/screenshots/03-play.png)
 - [04-info-panel.png](../artifacts/screenshots/04-info-panel.png) · [05-shot-in-flight.png](../artifacts/screenshots/05-shot-in-flight.png) · [06-after-hit.png](../artifacts/screenshots/06-after-hit.png)
+- [19-he-stable.png](../artifacts/screenshots/19-he-stable.png)（HE 命中后的稳定状态）
 - [08-editor-default.png](../artifacts/screenshots/08-editor-default.png) · [09-editor-era-preview.png](../artifacts/screenshots/09-editor-era-preview.png) · [10-editor-ammo-panel.png](../artifacts/screenshots/10-editor-ammo-panel.png)
 - [13-custom-level-play.png](../artifacts/screenshots/13-custom-level-play.png) · [14-result-win.png](../artifacts/screenshots/14-result-win.png) · [17-tow2b-guided.png](../artifacts/screenshots/17-tow2b-guided.png)
 - [15-mobile-editor.png](../artifacts/screenshots/15-mobile-editor.png) · [16-mobile-menu.png](../artifacts/screenshots/16-mobile-menu.png)
