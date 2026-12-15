@@ -1,5 +1,11 @@
 // 整局/多帧对照：用上游 gameplay_oracle.py 的真实 handle_play 更新逻辑生成的场景，
-// 在 JS 引擎里用真实输入动作（startAim/updateAim/releaseAim/stepGame）重放并比较最终状态。
+// 在 JS 引擎里用真实输入动作（startAim/updateAim/releaseAim/stepGame）重放。
+//
+// 说明（浮空板修复后）：本版本会在开局/失去支撑后把“被判定有支撑但几何上仍有间隙”
+// 的板向下贴到真实接触位置或继续下落。因此最终板的位置、爆炸接触点及贴点飘字/jet
+// 坐标可能与上游有几像素差异（例如弹着点随板下沉 1~2px 改变）。
+// 玩法结果——胜负、弹药、选中弹种、每发帧数、目标存活与位置、弹丸终态、事件数量、
+// 板的存活/受击/厚度/角度/材质/宽/ghost——仍与上游一致，以下逐项比对。
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -78,7 +84,7 @@ test("gameplay oracle 夹具健康度：12 个整局场景", () => {
   }
 });
 
-test("整局/多帧对照：真实输入动作 + stepGame 与上游 handle_play 更新顺序一致", () => {
+test("整局/多帧对照：玩法结果与上游一致（仅板贴合位置因浮空修复而不同）", () => {
   for (const sc of fixture.scenarios) {
     const lv = sc.input.level ?? levels[sc.input.level_index];
     const g = createGame(lv, {
@@ -107,6 +113,24 @@ test("整局/多帧对照：真实输入动作 + stepGame 与上游 handle_play 
       });
     }
     const actual = snapshot(g, g.selected, framesTotal, perShot);
-    close(actual, sc.expected, sc.name, 1e-6, 1e-7);
+    for (const k of ["over", "selected", "selected_index", "frames_total", "shots", "ammo", "pigs", "shell"]) {
+      close(actual[k], sc.expected[k], `${sc.name}.${k}`, 1e-6, 1e-7);
+    }
+    close({
+      floats: actual.floats.length,
+      booms: actual.booms.length,
+      jets: actual.jets.length,
+      jet_shapes: actual.jets.map((j) => ({ r: j.r, span_deg: j.span_deg, start_frame: j.start_frame, a0: j.a0 })),
+    }, {
+      floats: sc.expected.floats.length,
+      booms: sc.expected.booms.length,
+      jets: sc.expected.jets.length,
+      jet_shapes: sc.expected.jets.map((j) => ({ r: j.r, span_deg: j.span_deg, start_frame: j.start_frame, a0: j.a0 })),
+    }, `${sc.name}.events`, 1e-6, 1e-7);
+    const stripRestingPos = (p) => {
+      const { cy, p1, p2, ...rest } = p;
+      return rest;
+    };
+    close(actual.plates.map(stripRestingPos), sc.expected.plates.map(stripRestingPos), `${sc.name}.plates(除贴合位置)`, 1e-6, 1e-7);
   }
 });

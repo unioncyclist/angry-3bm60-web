@@ -1,18 +1,18 @@
 # 本地测试报告（Round 1）
 
-日期：2026-12-15（Asia/Shanghai）；含第二轮 HE 装甲抖动热修复
+日期：2026-12-15（Asia/Shanghai）；含第二轮 HE 装甲抖动与第三轮浮空板热修复
 工作目录：`D:\tigerwebgame`  
-状态：**本地测试通过；未配置远端、未推送任何内容。**
+状态：**本地测试通过；代码已推送至 GitHub（见 §8）。**
 
 ## 1. 结论
 
 | 检验 | 结果 | 用时 | 说明 |
 |---|---:|---:|---|
-| `npm test`（Node 内置 runner） | **66 / 66 通过** | ~0.66s | 5 数据 + 10 几何 + 28 引擎 + 17 上游单点对照 + 2 整局多帧对照 + 4 HE 抖动回归 |
-| `npm run test:e2e`（真实 Chrome） | **30 / 30 项检查通过** | ~21s | 4 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败 |
+| `npm test`（Node 内置 runner） | **70 / 70 通过** | ~0.8s | 5 数据 + 11 几何 + 28 引擎 + 17 上游单点对照 + 2 整局对照 + 7 抖动/浮空回归 |
+| `npm run test:e2e`（真实 Chrome） | **31 / 31 项检查通过** | ~29s | 5 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败 |
 | 上游 oracle 夹具 | **126 cases** | — | 直接执行上游 `angry3bm60.py` headless 得到，文件 SHA-256 `3c465ffa…be89a0` |
-| 整局 gameplay oracle | **12 scenarios / 多发射击** | — | 上游 `handle_play` 更新块的集成对照；总帧数、每发帧数、胜负、弹药、板/目标/飘字/射流全部一致 |
-| 浏览器截图 | **19 张** | — | `artifacts/screenshots/01…19`，覆盖菜单/选关/作战/信息/帮助/编辑器/弹药/结算/移动端/攻顶/HE 稳定 |
+| 整局 gameplay oracle | **12 scenarios / 多发射击** | — | 上游 `handle_play` 更新块对照；胜负、弹药、每发/总帧数、目标存活/位置、弹丸终态、事件数量与扇形参数均一致；板静止位置因浮空修复有几像素差异 |
+| 浏览器截图 | **20 张** | — | `artifacts/screenshots/01…20`，覆盖菜单/选关/作战/信息/帮助/编辑器/弹药/结算/移动端/攻顶/HE 稳定/浮空修复 |
 
 机器可读 E2E 摘要：`artifacts/e2e-summary.json`。
 
@@ -29,11 +29,11 @@
 | 文件 | 测试数 | 覆盖要点 |
 |---|---:|---|
 | `tests/data.test.mjs` | 5 | 54 弹 / 4 甲 / 2 关字段完整性和唯一性；类型覆盖；默认关引用合法；来源 commit/哈希；关键换算常量 |
-| `tests/geometry.test.mjs` | 10 | 点-线段最近点、线段距离、线段相交、旋转矩形扫掠命中/未命中/起点在板内、跳弹公式、射线求交 `t>2`、跨 0° 扇形、platePointHit 等 |
+| `tests/geometry.test.mjs` | 11 | 点-线段最近点、线段距离、线段相交、旋转矩形扫掠命中/未命中/起点在板内、跳弹公式、射线求交 `t>2`、跨 0° 扇形、platePointHit、旋转矩形竖直首次接触位移（SAT）等 |
 | `tests/engine.test.mjs` | 28 | 数据换算；穿深距离衰减；减速曲线；重力弹道/导弹前半球转向/加速/极速/自毁/下垂封顶；默认关卡生成；拉弓/取消/扣弹；选弹/滚轮/数字键；动能穿板与冷却；跳弹/未穿；薄板引信；瞬发 HE；36 射线扇形与遮挡；全圆补杀；串联破甲打 ERA+主甲；HEAT 窄扇；HESH 半圆；ERA 动能/瞬发顺序；板坠落；ERA 跟随；BVVD 地面/坠落/砸死/坡度；胜负优先级；特效计时；ERA 吸附（板/BVVD）；编辑器拾取；空弹舱占位与默认字段 |
 | `tests/parity.test.mjs` | 17（驱动 **126** 个 fixture cases） | 上游 Python 单点对照：geometry 51、ricochet 1、pierce_slow_k 1、shell_pen 18、shell_angle 12、shell_launch 6、hit_plate 20、fan_damage 6、plates_fall 3、pig_physics 6、level_spawn 2 |
-| `tests/gameplay-parity.test.mjs` | 2（驱动 **12** 个整局场景） | 用真实动作 `startAim/updateAim/releaseAim/stepGame` 重放上游 `handle_play` 更新顺序；比较每发帧数、总帧数、弹药、胜负、弹丸轨迹终态、每个板与目标、飘字、booms、jets |
-| `tests/regressions.test.mjs` | 4 | **HE 装甲抖动回归**：关卡 2 用 M107 在 4 个曾复现的角度命中后 900+ 帧全场零位移；负 gap 不再向上瞬移；正 gap<8 的向下贴合仍生效 |
+| `tests/gameplay-parity.test.mjs` | 2（驱动 **12** 个整局场景） | 用真实动作重放上游 `handle_play` 更新顺序；严格比较胜负、弹药、选中弹种、每发/总帧数、目标存活与位置、弹丸终态、板存活/受击/材质/角度/宽度/ghost、事件数量与 jet 形状；板 `cy/p1/p2` 与受其影响的贴点飘字坐标因浮空修复豁免逐像素比较 |
+| `tests/regressions.test.mjs` | 7 | **HE 抖动 + 浮空板回归**：关卡 2 的 M107 在 4 个曾复现的角度命中后 900+ 帧零位移；静止时 0<gap<8 也贴合真实接触；用户关卡 3（`tests/fixtures/level-floating-regression.json`）开局 300 帧无几何悬空板；3OF45 命中 θ∈{-27.5,-17.5,-2.5} 后无悬空板且 120 帧零位移；锁定板 2↔板 1 竖直接触位移为 null 的根因 |
 
 ### 上游对照 fixture（`tests/fixtures/oracle_vectors.json`）
 
@@ -47,7 +47,7 @@
 - 生成器：`scripts/gameplay_oracle.py`（SHA-256 `c4f19586…f520f`）；直接复用 oracle 的 headless 上游模块，逐帧复制 `handle_play` 的更新段（不模拟绘制/视觉计时）。
 - 12 个场景，165,837 bytes；SHA-256 `087c2bf4e7d8d870bdfc41a303a1c007f10d0a5f9e033d65119c2d4d88bac74f`。
 - 包括：默认两关多种角度单发（命中/不中）、L0 三连发、L0 五连发弹尽失败、L1 三连发自动换弹、空场 HE 一发布局胜利（27 帧）、空场 HE 两发失败。
-- JS 重放与上游逐字段一致（含每一发的 `frames` 与 `frames_total`），例如：
+- 修复浮空板之前，JS 重放与上游逐字段一致；修复后板在开局会向下贴到真实接触位置，板的静止 `cy/p1/p2` 与爆炸接触点等有几像素差异；**玩法结果字段**（含每一发 `frames` 与 `frames_total`、目标存活/位置、弹药、胜负、事件数量与 jet 形状参数）仍与上游完全一致，例如：
   - `L0_M62_theta_-15`：50 帧，目标存活 `[false,true,true]`，自动换到 `M93 shot`
   - `L0_five_rapid`：349 帧后 `lose`，目标 `[false,false,true]`
   - `range_HE_theta_0`：27 帧后 `win`，目标全部阵亡
@@ -101,29 +101,53 @@
    最大波动必须 `< 1e-6`；断言板 6 存活、3 个 BVVD 均存活。
 4. 结果：**全部存活板 0.8s 内位移为 0**，新截图 `artifacts/screenshots/19-he-stable.png`；0 console/page 错误。
 
-### HE 抖动问题的根因与修复（第二轮）
+### 场景 E：浮空钢板回归（第三轮，使用用户关卡 3 原始数据）
+
+1. 从用户 Chrome 的 `https://unioncyclist.github.io` localStorage 导出 `angry3bm60.web.v1.levels`，把第 3 关（名称「新关卡」）保存为 `tests/fixtures/level-floating-regression.json`：13 板 / 3 BVVD / 弹舱 `3OF45×3 + M829A3`。
+2. E2E 用该关卡数据种子启动真实 Chrome；进入关卡后等待 2.6s，几何检测全部存活板：每块都必须与至少一块其它板（旋转矩形距离 ≤1px）或地面接触。
+3. 数字键 `1` 选中 3OF45，按原先会留下浮空板的 θ=-27.5° 真实拖拽发射；命中并稳定 2.3s 后再次做全板几何检测：无悬空板；随后 0.6s 采样所有存活板 `cy` 零位移。截图 `artifacts/screenshots/20-floating-fixed.png`；0 console/page 错误。
+
+### HE 鬼畜抖动 + 100mm 铸造板浮空：根因与统一修复（第二、三轮）
+
+#### A. HE 后装甲鬼畜抖动（`M107` 命中默认关卡 2）
 
 - **复现数据**：默认关卡 2（俄联邦的力量），强制选 `M107` 后以多个角度发射；θ ∈ {-65, -50, -27.5, -10} 出现持续抖动。以 θ=-10° 为例：
   - 命中前板 6：`cx=497, cy=360, ln≈78.7, t=10, ang≈-25.1°`，其上有 3 块 ERA（索引 32/33/35）。
   - 旧逻辑在第 60 帧左右：板 6 `cy=377.302`，唯一候选支撑为铸造板 15（`topEdge().y=376`，接触距离 9.86 < 13，`cp.y >= cy-2`）。本板最低长轴端点约在 y=394，`gap = 376 − 394 ≈ −18`。
   - `platesFall` 旧代码只要 `delta < 8` 就执行 `pl.cy += delta`，把板 6 直接上移到 `cy=359.302`；这一移动反而让板离开支撑板的接触范围，下一帧不再被支撑 → 加速下坠 → 约 7 帧后再次被“吸回” → 无限循环（359.3 ↔ 377.3，周期约 7 帧；ERA 跟随同跳）。这是上游 `angry3bm60.py:1355-1357` 的支撑高度近似 bug，并非渲染抖动。
-- **修复**（`src/engine.js` `platesFall`）：仅当 `0 ≤ delta < 8` 时向下贴合；`delta < 0`（板已在支撑面之下/重叠）时只把 `vy` 归零并停在原地，不再向上弹。`delta ≥ 8` 的原有“停住但不贴合”行为保持不变。
-- **为什么不是掩盖症状**：修正的是上移方向本身——下坠中的板永远不应被支撑面向上吸回；正常下落、向下贴合、板-板/板-地支撑和爆反跟随均保留。上游单点/整局对照（126 + 12 场景）仍全部通过，因为被修正的只是上游原先会进入极限环的支路；这是对上游 bug 的有意偏离，已记入 README 差异清单。
-- **扫描证据**（离线 JS 引擎，修复后）：
-  - 默认关卡 2 的 M107 在 -85°…20° 范围（每 5°）共 22 个角度：**22/22 稳定**。旧代码在更细的 2.5° 网格上有 4 个角度复现（-65/-50/-27.5/-10）；以 θ=-65° 为例，板 6 在末 900 帧里发生 180 次方向翻转。
-  - 关卡 1/2 × 弹种 {M107, 3OF45, T152, M456} × 22 个角度 = **176 个爆炸/穿甲单发场景**：静置 1200 帧后全部零位移。
-  - 120 组随机的 2–5 连发序列（混合 M107/M456/T152/3OF45/M829A3/M62，角度随机）：**0 组抖动、0 组超时**。
-  - E2E 场景 D 在真实 Chrome 中复测通过。
+- 第二轮曾只禁止“负 gap 上吸”达到止抖；第三轮发现同一个 `topEdge()` 支撑近似还会制造浮空板，因此最终由下面的精确接触解算统一替代。
+
+#### B. 100mm 铸造钢板浮空（用户关卡 3）
+
+- **数据**：板 2（100mm 铸造）：`cx=392.66, cy=393.91, ln=58.64, ang=-42.47°, w=10`；板 1（100mm 铸造）：`cx=341.9, cy=437.1, ln=57.6, ang=-40.3°, w=10`。初始时板 2 实际由屋顶长板 3（10mm 铸造，长轴交叉，竖直 drop=0）真实接触托住；板 1 只是旧条件里的**假支撑候选**：
+  - 板 2 长轴到板 1 长轴距离 `8.56 < 半厚和+2 = 12`，且 `cp.y >= cy-2` 通过；
+  - 旧代码用板 1 `topEdge().y=418.42` 当支撑高度，旧 `gap=4.71` 在 0..8 内；
+  - 但两板中心/端点错位：**板 2 纯竖直下落永远无法与板 1 真实矩形接触（SAT 接触位移 = null）**，两块旋转矩形真实间隙约 8.31px。
+- **触发**：3OF45 HE 把上方桥接的板 3 炸掉后，板 2 失去真实支撑开始下落；旧代码仍把板 1 当候选，按 topEdge 把板 2 吸到 `cy=398.6`，留下约 5.26px 的真实空隙却 `vy=0` 停住 → 视觉上就是一块 100mm 铸造钢板浮空（周围屋顶板被摧毁后尤其明显）。
+- **统一修复**（`src/geometry.js verticalDropToPlate` + `src/engine.js platesFall`）：
+  1. 对旋转矩形做 SAT 投影：把板 `a` 向下平移 `t` 后，各分离轴上的投影区间重叠条件给出 `t` 的闭区间；全部轴求交集得到 `[lo,hi]`，无交集/只在负 `t` 接触则返回 `null`，已重叠返回 0。这正是“只竖直平移、不旋转”模型下的真实首次接触位移。
+  2. `platesFall` 保留原候选预筛（长轴距门限 + 接触点在下方；用来排除上方的板），再加 `drop = verticalDropToPlate(pl, o)`：`drop===null` 或 `drop≥8` → 本帧不算支撑、继续下落（`vy+=0.4`）；取最小 `drop∈[0,8)` 的候选，向下贴到真实接触位置并 `vy=0`。不再有向上吸附；**静止（`vy=0`）的板若有 0<drop<8 也会向下贴实**（修复旧代码“只在 vy≠0 时贴合”导致的浮空）。
+  3. 地面仍沿用“最低长轴端点、6px 捕获”的原规则，但静止时同样向下贴合（低端点距地面 0~6px 即贴地），不再留缝。
+- **为什么不是特判**：修复的是支撑判定与接触高度本身——候选支撑必须是竖直下落时真能碰到的面，并且板要落在真实接触位置；不是针对板 2 / 关卡 3 打补丁。
+- **有意偏差**：开局时所有“呼吸式”小间隙板会先贴实，因此部分板静止位置与上游有几像素差异（默认 L0 的 5 块、L1 的 7 块；用户关卡 3 的板 2 会沿真实下落路径落到下方支撑）。12 个整局场景的玩法字段仍与上游一致。
+- **验证证据**（精确解算器，修复后）：
+  - `npm test` 的 126 个上游单点 fixture 全部通过；12 个整局场景的胜负、弹药、每发/总帧数、目标状态、弹丸终态、事件数量与扇形参数一致。
+  - 离线几何扫描（判定“既不与其他存活板矩形接触、也不落地”的存活板；排除 ERA）：
+    - 无射击静置 600 帧：默认关 1、默认关 2、用户关卡 3 均为 **0 悬空板**，随后 180 帧零位移。
+    - 默认两关 × 4 弹种 {M107,3OF45,T152,M456} × 22 个角度 = **176 个爆炸/穿甲单发场景**：0 悬空、0 末帧位移。
+    - 用户关卡 3 × {3OF45, M829A3} × 22 个角度 = **44 个场景**：0 悬空、0 移动。
+    - 默认关卡 2 的 **80 组随机 2–5 连发序列**：0 悬空、0 移动。
+  - 回归测试 7 项（`tests/regressions.test.mjs`）；真实 Chrome E2E 场景 D、E 均通过。
 
 ## 5. 已验证的关键行为清单
 
 - 固定 60Hz 步进；重力/初速/穿深衰减/质量弹道系数与上游逐位一致（oracle）。
-- 装甲倍率/等效厚度、爆炸等效（木头 ×0.1、ERA ×5）、ERA 首击报废与宿主跟随、板坠落/支撑/悬空怪癖。
+- 装甲倍率/等效厚度、爆炸等效（木头 ×0.1、ERA ×5）、ERA 首击报废与宿主跟随、板坠落/精确接触支撑（修复抖动与浮空；与上游的差异见 §6）。
 - 36 射线扇形、串联股间顺序、全圆遮挡补判、攻顶 `*75-105°`、导弹前半球转向/加速上限/寿命、点击起爆。
 - BVVD 动能穿透/跳弹/瞬发爆炸、软组织消耗、砸死、互砸、板托怪癖。
 - 编辑器所有入口、阈值与上游一致（20px 才成板、初始 T=100、T≥20 步长 10 否则 1、r ±2 clamp 10–30、ERA 首次吸附 `eq=T`、弹药插入位置取 min(len, global index)、最多 8 关）。
 - 静态运行：无 CDN、无外链字体/图片/音频；所有数据 fetch 相对于 `import.meta.url`；页面初始化实际请求全部 200。
-- HE 支架坍塌后装甲稳定：`platesFall` 负 gap 不再上吸，修复后的回归测试 + 真实浏览器 E2E 锁定；爆反仍正常跟随宿主稳定停下。
+- 装甲稳定且不悬空：`platesFall` 用精确竖直接触位移判定支撑，负 gap 不再上吸、假支撑被拒绝、静止小间隙也贴实；7 项回归测试 + 真实浏览器 E2E 场景 D/E 锁定；爆反仍正常跟随宿主稳定停下。
 
 ## 6. 尚未自动化 / 已知差异
 
@@ -132,7 +156,7 @@
 - **触屏多指**：实现基于 Pointer Events；E2E 在桌面鼠标 + 移动视口下验证，未做真机触摸手势测试。
 - **默认关卡整局通关**：已验证默认关卡真实单发命中与多种整局/多帧结果（含 L0 五发弹尽失败）；未写脚本证明“默认两关都能用真实操作通关”。自建靶场走通了真实通关全链路。
 - **有意 UX 差异**：信息面板内点击不关闭（便于滚动/选择文字）；编辑器所有工具都会预计算 hover 高亮（上游仅删除工具高亮）；离开编辑器/隐藏/刷新自动保存 dirty；选关摘要/进度等表现层增强。详见 README 与 `docs/upstream-analysis.md`。
-- **有意机制修复**：`platesFall` 不再对负 gap 把板向上吸回（上游 HE 后板 6+ERA 永久鬼畜循环的根因）；其余判定顺序、数值和正常贴合行为保持与上游一致。上游 126 单点 + 12 整局对照仍全部通过。
+- **有意机制修复**：`platesFall` 改为旋转矩形 SAT 竖直接触位移 + 候选支撑校验（同时修复 HE 后板 6+ERA 永久鬼畜循环与 100mm 铸造板浮空）；板在开局贴到真实接触位置，故静止位置/弹着点可能与上游差几像素。126 单点对照仍全部通过；12 个整局场景的胜负/弹药/帧数/目标/弹丸终态/事件一致，但不再逐像素比较板位置与贴点特效坐标。
 - **占位美术**：所有图标/弹丸/BVVD/场景/UI 装饰均为原创 Canvas/CSS 占位实现，不含上游 `pic/` 或 `sound/` 资源；后续轮次替换。
 
 ## 7. 复现
@@ -153,6 +177,7 @@ py -3.12 scripts/gameplay_oracle.py
 - [01-menu.png](../artifacts/screenshots/01-menu.png) · [02-select.png](../artifacts/screenshots/02-select.png) · [03-play.png](../artifacts/screenshots/03-play.png)
 - [04-info-panel.png](../artifacts/screenshots/04-info-panel.png) · [05-shot-in-flight.png](../artifacts/screenshots/05-shot-in-flight.png) · [06-after-hit.png](../artifacts/screenshots/06-after-hit.png)
 - [19-he-stable.png](../artifacts/screenshots/19-he-stable.png)（HE 命中后的稳定状态）
+- [20-floating-fixed.png](../artifacts/screenshots/20-floating-fixed.png)（用户关卡 3：HE 后无浮空板）
 - [08-editor-default.png](../artifacts/screenshots/08-editor-default.png) · [09-editor-era-preview.png](../artifacts/screenshots/09-editor-era-preview.png) · [10-editor-ammo-panel.png](../artifacts/screenshots/10-editor-ammo-panel.png)
 - [13-custom-level-play.png](../artifacts/screenshots/13-custom-level-play.png) · [14-result-win.png](../artifacts/screenshots/14-result-win.png) · [17-tow2b-guided.png](../artifacts/screenshots/17-tow2b-guided.png)
 - [15-mobile-editor.png](../artifacts/screenshots/15-mobile-editor.png) · [16-mobile-menu.png](../artifacts/screenshots/16-mobile-menu.png)

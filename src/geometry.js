@@ -126,6 +126,59 @@ export function raySegLen(x0, y0, dx, dy, maxlen, p1, p2) {
   return null;
 }
 
+/**
+ * 计算矩形板 a 纯竖直下落时，与另一矩形板 b 首次接触所需的“向下位移”。
+ * 返回 t ≥ 0；若竖直平移永远无法使两者相交则返回 null。
+ *
+ * 方法：对两块旋转矩形做 SAT（分离轴）投影；把 a 向下平移 t 后，每个轴上的
+ * 投影区间重叠条件给出一个关于 t 的闭区间，所有轴的交集即所有可行的 t。
+ * 与我们物理模型一致：板只竖直平移、不旋转。用于替代上游用 topEdge 高度
+ * 近似接触面的做法，避免出现“判定有支撑、实际还隔着 5~8px 的浮空板”。
+ *
+ * 参数是 Plate 形状（cx,cy,ln,w,ang 或 p1/p2 请用 cx/cy/ln/w/ang）。
+ */
+export function verticalDropToPlate(a, b) {
+  const aa = ((a.ang ?? 0) * Math.PI) / 180;
+  const ab = ((b.ang ?? 0) * Math.PI) / 180;
+  const au = [Math.cos(aa), Math.sin(aa)];
+  const av = [-Math.sin(aa), Math.cos(aa)];
+  const bu = [Math.cos(ab), Math.sin(ab)];
+  const bv = [-Math.sin(ab), Math.cos(ab)];
+  const ahx = a.ln / 2;
+  const ahy = a.w / 2;
+  const bhx = b.ln / 2;
+  const bhy = b.w / 2;
+  const axes = [au, av, bu, bv];
+  let lo = -Infinity;
+  let hi = Infinity;
+  const EPS = 1e-9;
+  for (const n of axes) {
+    const nx = n[0];
+    const ny = n[1];
+    const ac = a.cx * nx + a.cy * ny;
+    const ar = ahx * Math.abs(au[0] * nx + au[1] * ny) + ahy * Math.abs(av[0] * nx + av[1] * ny);
+    const bc = b.cx * nx + b.cy * ny;
+    const br = bhx * Math.abs(bu[0] * nx + bu[1] * ny) + bhy * Math.abs(bv[0] * nx + bv[1] * ny);
+    const amin = ac - ar;
+    const amax = ac + ar;
+    const bmin = bc - br;
+    const bmax = bc + br;
+    if (Math.abs(ny) < 1e-12) {
+      // 竖直平移不改变该轴上的投影；此轴已经分离则永远无法接触。
+      if (amin > bmax + EPS || amax < bmin - EPS) return null;
+      continue;
+    }
+    const q1 = (bmax - amin) / ny;
+    const q2 = (bmin - amax) / ny;
+    lo = Math.max(lo, Math.min(q1, q2));
+    hi = Math.min(hi, Math.max(q1, q2));
+    if (lo > hi + EPS) return null;
+  }
+  // 可行区间全在 t<0：向下移动只会继续远离，不会接触。
+  if (hi < -EPS) return null;
+  return Math.max(0, lo);
+}
+
 /** 角度落在扇形 [a0,a1] 内（弧度，屏幕系顺时针为正） */
 export function inFan(dx, dy, a0, a1) {
   const ang = Math.atan2(dy, dx);

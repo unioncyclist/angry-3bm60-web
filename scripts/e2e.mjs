@@ -15,6 +15,7 @@ const PORT = Number(process.env.E2E_PORT || 4399);
 const BASE = `http://127.0.0.1:${PORT}/`;
 const LEVELS_KEY = "angry3bm60.web.v1.levels";
 const BGM_KEY = "angry3bm60.web.v1.bgm";
+const FLOAT_LEVEL = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "level-floating-regression.json"), "utf8"));
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -662,6 +663,98 @@ async function scenarioHeStability(browser) {
   await context.close();
 }
 
+// ============================================================================
+// 场景 E：真实浏览器回归 —— 用户关卡 3 的 100mm 铸造钢板不再悬空
+// ============================================================================
+async function readFloatingState(page) {
+  return page.evaluate(() => {
+    const eng = window.__app.engine;
+    const g = window.__app.getGame();
+    const segSegDist = eng.segSegDist;
+    const corners = (p) => {
+      const a = (p.ang * Math.PI) / 180;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const hl = p.ln / 2;
+      const hw = p.w / 2;
+      return [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([x, y]) => [
+        p.cx + x * ca - y * sa, p.cy + x * sa + y * ca,
+      ]);
+    };
+    const polyDist = (a, b) => {
+      let best = Infinity;
+      for (let i = 0; i < 4; i += 1) {
+        const a1 = a[i];
+        const a2 = a[(i + 1) % 4];
+        for (let j = 0; j < 4; j += 1) {
+          best = Math.min(best, segSegDist(a1, a2, b[j], b[(j + 1) % 4]));
+        }
+      }
+      return best;
+    };
+    const alive = g.plates.map((p, i) => ({ p, i })).filter(({ p }) => p.alive && !p.ar.snap);
+    const polys = new Map(alive.map(({ p, i }) => [i, corners(p)]));
+    const floating = [];
+    for (const { p, i } of alive) {
+      const c = polys.get(i);
+      const bottom = Math.max(...c.map((q) => q[1]));
+      if (bottom >= 525 - 0.8) continue;
+      let nearest = Infinity;
+      for (const { i: j } of alive) {
+        if (j === i) continue;
+        nearest = Math.min(nearest, polyDist(c, polys.get(j)));
+      }
+      if (nearest > 1.0) floating.push({ i, arn: p.arn, t: p.t, cy: p.cy, nearest });
+    }
+    return {
+      floating,
+      ys: g.plates.map((p) => (p.alive ? p.cy : null)),
+      alive: g.plates.map((p) => p.alive),
+      pigsAlive: g.pigs.filter((p) => p.alive).length,
+      selected: g.shell.d.name,
+      over: g.over,
+      plate2: { arn: g.plates[2].arn, t: g.plates[2].t, cy: g.plates[2].cy, alive: g.plates[2].alive },
+    };
+  });
+}
+
+async function scenarioFloatingPlate(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" });
+  await context.addInitScript((level) => {
+    try { localStorage.setItem("angry3bm60.web.v1.levels", JSON.stringify({ levels: [level] })); } catch { /* ignore */ }
+  }, FLOAT_LEVEL);
+  const { page, errors } = await openPage(context, "floating-plate");
+  await byTestId(page, "menu-start").click();
+  await waitMode(page, "select");
+  await page.locator('[data-testid="level-card"][data-level-index="0"]').click();
+  await waitMode(page, "play");
+  await page.waitForFunction(() => window.__app.getGame()?.shell.d.name === "3OF45");
+  // 开局先让重力把原本被“判定有支撑”却几何悬空的板落定
+  await page.waitForTimeout(2600);
+  const before = await readFloatingState(page);
+  assert.deepEqual(before.floating, [], "开局后仍存在真实几何上悬空的板");
+  assert.equal(before.plate2.arn, "铸造");
+  assert.equal(before.plate2.t, 100);
+  assert.equal(before.pigsAlive, 3);
+  // 真实拖拽用 3OF45 (HE) 在原先会触发浮空的 θ=-27.5° 发射
+  await launchAtAngle(page, -27.5);
+  await waitShotSettled(page, 8000);
+  await page.waitForTimeout(2300);
+  const after1 = await readFloatingState(page);
+  assert.deepEqual(after1.floating, [], "HE 命中并稳定后仍存在真实几何上悬空的板");
+  await page.waitForTimeout(600);
+  const after2 = await readFloatingState(page);
+  let maxMove = 0;
+  after1.ys.forEach((y, i) => {
+    if (y !== null && after2.ys[i] !== null) maxMove = Math.max(maxMove, Math.abs(y - after2.ys[i]));
+  });
+  assert.ok(maxMove < 1e-6, `HE 命中后仍有存活板在移动：maxMove=${maxMove}`);
+  await shot(page, "20-floating-fixed.png");
+  passed.push("浮空板回归：真实浏览器载入用户关卡 3；开局与实际发射 3OF45(HE) 后，几何检测均无悬空板，0.6s 内全部存活板零位移");
+  assert.deepEqual(errors, [], "场景 E 不应有浏览器错误");
+  await context.close();
+}
+
 async function main() {
   await startServer();
   const browser = await chromium.launch({
@@ -675,6 +768,7 @@ async function main() {
       ["B 编辑器 / 自建关卡 / 通关 / 持久化", scenarioEditor],
       ["C 边界与攻顶导弹", scenarioEdge],
       ["D HE 命中后的装甲稳定性回归", scenarioHeStability],
+      ["E 浮空钢板回归（用户关卡 3）", scenarioFloatingPlate],
     ]) {
       process.stdout.write(`\n▶ ${name}\n`);
       await fn(browser);

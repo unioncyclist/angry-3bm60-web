@@ -319,22 +319,22 @@ test("hitPlate：ERA 被任何弹种命中即报废；瞬发先爆炸后报废�
   near(sh.worn, Math.min(beforePen, 150));
 });
 
-test("plates_fall：无支撑板每帧 +0.4 加速下坠；单板落地停住；搭在下方板上则不动", () => {
+test("plates_fall：无支撑板每帧 +0.4 加速下坠；搭在下方板上按真实接触落定；地面向下贴合", () => {
   const p = new Plate({ cx: 300, cy: 200, ln: 100, t: 100, ang: 0, arn: "轧压均质" }, armors);
   platesFall([p]);
   near(p.vy, 0.4);
   near(p.cy, 200.4);
-  // 落在支撑板上（上板 cx300cy300 与下板 cx300cy310 中心线距 10 < 半厚和+2 = 4.5+4.5+2=11）
+  // 两板厚 9px（t=100 RHA），中心距 10 → 实际只重叠/接触差 1px；上板应向下贴 1px 到真实接触。
   const lower = new Plate({ cx: 300, cy: 310, ln: 100, t: 100, ang: 0, arn: "轧压均质" }, armors);
   const upper = new Plate({ cx: 300, cy: 300, ln: 100, t: 100, ang: 0, arn: "轧压均质" }, armors);
   platesFall([upper, lower], 525);
-  assert.equal(upper.cy, 300);
+  near(upper.cy, 301);
   assert.equal(upper.vy, 0);
-  // 地面支撑：低端点已经在地面 6px 内 → 不会再下坠
+  // 地面支撑：低端点在 520、地面 525，静止时也会贴到地面，不再悬空 5px。
   const grounded = new Plate({ cx: 300, cy: 520, ln: 100, t: 100, ang: 0, arn: "铸造" }, armors);
   platesFall([grounded], 525);
   assert.equal(grounded.vy, 0);
-  near(grounded.cy, 520);
+  near(grounded.cy, 525);
 });
 
 test("eraFollow：宿主移动时爆反保持偏移同步；宿主死亡时一起消失", () => {

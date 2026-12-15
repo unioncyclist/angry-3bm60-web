@@ -11,7 +11,7 @@ import {
 } from "./constants.js";
 import {
   segClosest, segDist, segSegDist, segRectHit, ricochet, raySegLen,
-  inFan, plateSeg, plateEndXy, platePointHit, clamp,
+  inFan, plateSeg, plateEndXy, platePointHit, clamp, verticalDropToPlate,
 } from "./geometry.js";
 
 export { platePointHit, plateEndXy, segRectHit, segSegDist };
@@ -543,36 +543,38 @@ export function platesFall(plates, ground = GROUND) {
     const seg1 = [pl.p1, pl.p2];
     const half1 = pl.w / 2;
     const low = pl.p1[1] >= pl.p2[1] ? pl.p1 : pl.p2;
-    let sup = null;
+    let drop = null; // 本帧可用的最小向下贴合距离；null = 尚无支撑，继续下落
     if (low[1] >= ground - 6) {
-      sup = ground;
+      // 地面沿用上游的“最低长轴端点”规则；不再在 vy=0 时豁免贴合。
+      drop = Math.max(0, ground - low[1]);
     } else {
       for (const o of plates) {
         if (o === pl || !o.alive || o.ar.snap) continue;
         const seg2 = [o.p1, o.p2];
-        if (segSegDist(seg1[0], seg1[1], seg2[0], seg2[1]) < half1 + o.w / 2 + 2) {
-          const c1 = segClosest(pl.p1[0], pl.p1[1], o.p1[0], o.p1[1], o.p2[0], o.p2[1]);
-          const c2 = segClosest(pl.p2[0], pl.p2[1], o.p1[0], o.p1[1], o.p2[0], o.p2[1]);
-          const cp = Math.hypot(pl.p1[0] - c1[0], pl.p1[1] - c1[1]) <=
-            Math.hypot(pl.p2[0] - c2[0], pl.p2[1] - c2[1]) ? c1 : c2;
-          if (cp[1] >= pl.cy - 2) {
-            const top = o.topEdge()[1];
-            sup = sup === null ? top : Math.min(sup, top);
-          }
-        }
+        if (!(segSegDist(seg1[0], seg1[1], seg2[0], seg2[1]) < half1 + o.w / 2 + 2)) continue;
+        // 保留上游“接触点须在圆心/中心以下”的方向门槛，排除被上方板托住。
+        const c1 = segClosest(pl.p1[0], pl.p1[1], o.p1[0], o.p1[1], o.p2[0], o.p2[1]);
+        const c2 = segClosest(pl.p2[0], pl.p2[1], o.p1[0], o.p1[1], o.p2[0], o.p2[1]);
+        const cp = Math.hypot(pl.p1[0] - c1[0], pl.p1[1] - c1[1]) <=
+          Math.hypot(pl.p2[0] - c2[0], pl.p2[1] - c2[1]) ? c1 : c2;
+        if (cp[1] < pl.cy - 2) continue;
+        // 真正的几何接触：本板竖直下落到与 o 的矩形首次接触的位移。
+        // 上游用 o.topEdge() 的高度，对倾斜/错位的支撑会把板吸到半空、又因
+        // “间隙 <8 才贴合”而停在半空（或反复弹跳）。这里直接求精确接触位移：
+        //   0 < drop < 8 → 向下贴到真实接触位置；
+        //   drop = 0     → 已经接触/重叠，保持；
+        //   drop ≥ 8     → 本帧还够不到，继续加速下落，直到进入 8px 捕获范围。
+        const d = verticalDropToPlate(pl, o);
+        if (d === null || d >= 8) continue;
+        if (drop === null || d < drop) drop = d;
       }
     }
-    if (sup !== null) {
-      if (pl.vy) {
-        const delta = sup - low[1];
-        // 只允许向下贴合支撑面（0 ≤ delta < 8）。上游对负 delta 也会直接上移，
-        // 但“支撑用对方 topEdge、贴合却按本板最低端”的近似会把板抬到接触范围之外，
-        // 下一帧再次失去支撑 → 永久下坠/弹回极限环（HE 把支架炸掉后的鬼畜抖动）。
-        // 已在支撑面以下的板就地停住，不再被向上弹回。
-        if (delta >= 0 && delta < 8) pl.cy += delta;
-        pl.vy = 0.0;
+    if (drop !== null) {
+      if (drop > 1e-9) {
+        pl.cy += drop;
         pl.refreshGeometry();
       }
+      pl.vy = 0.0;
     } else {
       pl.vy = (pl.vy || 0.0) + 0.4;
       pl.cy += pl.vy;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   segClosest, segDist, segsCross, segSegDist, segRectHit, ricochetVelocity,
-  raySegLen, inFan, platePointHit, plateSeg,
+  raySegLen, inFan, platePointHit, plateSeg, verticalDropToPlate,
 } from "../src/geometry.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -92,4 +92,25 @@ test("plateSeg 与 platePointHit", () => {
   assert.equal(platePointHit(p, 100, 106, 0), false);
   assert.equal(platePointHit(p, 132, 100, 6), false);
   assert.equal(platePointHit(p, 125, 100, 6), true);
+});
+
+test("verticalDropToPlate：竖直下落首次接触距离（SAT）", () => {
+  const base = { ln: 100, w: 10, ang: 0 };
+  // 水平两板：中心距 50，板半厚各 5 → 需下落 40px 才接触
+  near(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, { ...base, cx: 0, cy: 50 }), 40);
+  // 刚接触/已重叠 → 0
+  near(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, { ...base, cx: 0, cy: 10 }), 0);
+  near(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, { ...base, cx: 0, cy: 0 }), 0);
+  // 支撑板在上方：向下移动只会远离 → null
+  assert.equal(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, { ...base, cx: 0, cy: -50 }), null);
+  // 水平完全错开：竖直平移永远碰不到 → null
+  assert.equal(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, { ...base, cx: 200, cy: 50 }), null);
+  // 竖直支撑板（ang=-90）与上方水平板：按凸多边形投影计算最小下落量
+  const vbase = { cx: 0, cy: 50, ln: 100, w: 10, ang: -90 };
+  // 竖直板占 x∈[-5,5], y∈[0,100]；水平板占 x∈[-50,50], y∈[-5,5]。
+  // 当前已相交（y 轴/ x 轴均重叠）→ 0。
+  near(verticalDropToPlate({ ...base, cx: 0, cy: 0 }, vbase), 0);
+  // 水平板中心 y=-20（占 y∈[-25,-15]），竖直板占 y∈[0,100]；水平板底边到 B 顶边
+  // y=0 的竖直距离是 15px → 最小下落 15px。
+  near(verticalDropToPlate({ ...base, cx: 0, cy: -20 }, vbase), 15);
 });
