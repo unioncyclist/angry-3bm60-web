@@ -50,6 +50,12 @@ export function fragRangePx(d) {
   return Math.max(0, Number.isFinite(m) ? m : FRAG_RANGE_DEFAULT_M) * PX_PER_M;
 }
 
+/** 每发弹的破片扇形总角；APCR 保持 45°，其余动能弹默认 60°。 */
+export function fragAngleDegFor(d) {
+  const a = d && d.frag_angle_deg;
+  return Number.isFinite(Number(a)) && a !== null && a !== undefined ? Number(a) : FRAG_ANGLE_DEG;
+}
+
 export function apheDelayPx(d) {
   const m = d && d.aphe_delay_m !== null && d.aphe_delay_m !== undefined
     ? Number(d.aphe_delay_m)
@@ -452,10 +458,13 @@ export function fanDamage(g, x, y, d, baseDir = 0.0, jetN = 1, hooks = {}) {
     if (pen0 > 0 && roundPlates.length === 0 && Math.min(...reaches) < r - 1.0) {
       addFloat(g, "未穿!", x, y - 24, C_RED, hooks);
     }
-    if (!g.jets) g.jets = [];
-    g.jets.push([x, y, r, a1d - a0d, FAN_COL, a0, -JET_SEQ_GAP * jn, reaches]);
+  if (!g.jets) g.jets = [];
+  g.jets.push([x, y, r, a1d - a0d, FAN_COL, a0, -JET_SEQ_GAP * jn, reaches]);
   }
   for (const p of deadPigs) p.alive = false;
+  if (deadPigs.length && hooks?.onImpact) {
+    hooks.onImpact({ kind: "blast", x, y, count: deadPigs.length, shell: d.name });
+  }
 }
 
 export function explodeAt(g, x, y, d, baseDir = 0.0, jetN = 1, hooks = {}) {
@@ -475,14 +484,14 @@ export function boomAngleDir(d, baseAng) {
 }
 
 /**
- * 穿甲破片扇形（网页版新增）：总角 45° 固定 36 条射线，每条破片独立带穿深。
+ * 穿甲破片扇形（网页版新增）：总角按弹种 `frag_angle_deg`（默认 60°，APCR 45°）固定 36 条射线，每条破片独立带穿深。
  * 命中活板时 `rem > effHe` 才整块毁板，继续飞并令 `rem -= effHe`；否则停在板前。
  * 不再套用 HEAT 的逐层减半。只影响 BVVD 时沿用 9px 射线杀伤带。
  * 视觉记录到独立的 g.frags，不污染 HE/HEAT 的 g.jets。
  */
-export function fragmentFanDamage(g, x, y, baseDir, fragPen, range) {
+export function fragmentFanDamage(g, x, y, baseDir, fragPen, range, angleDeg = FRAG_ANGLE_DEG, hooks = {}) {
   if (!(range > 0) || !(fragPen > 0)) return;
-  const span = (FRAG_ANGLE_DEG * Math.PI) / 180;
+  const span = (angleDeg * Math.PI) / 180;
   const a0 = baseDir - span / 2;
   const reaches = new Array(FRAG_RAYS).fill(0.0);
   const deadPigs = [];
@@ -524,15 +533,21 @@ export function fragmentFanDamage(g, x, y, baseDir, fragPen, range) {
     pl.ghost = Math.max(pl.ghost, FRAG_T);
   }
   if (!g.frags) g.frags = [];
-  g.frags.push([x, y, range, FRAG_ANGLE_DEG, FRAG_COL, a0, 0, reaches]);
+  g.frags.push([x, y, range, angleDeg, FRAG_COL, a0, 0, reaches]);
   for (const p of deadPigs) p.alive = false;
+  if (deadPigs.length && hooks?.onImpact) {
+    hooks.onImpact({ kind: "fragment", x, y, count: deadPigs.length });
+  }
 }
 
 /** 某块板被普通击穿后，从背面真实穿出点发射本次穿甲破片扇。 */
-function spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy) {
+function spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy, hooks = {}) {
   if (!isKineticShell(sh.d)) return;
   const fragPen = fragmentPenForPlate(pl);
-  fragmentFanDamage(g, exitX, exitY, Math.atan2(uy, ux), fragPen, fragRangePx(sh.d));
+  fragmentFanDamage(
+    g, exitX, exitY, Math.atan2(uy, ux), fragPen, fragRangePx(sh.d),
+    fragAngleDegFor(sh.d), hooks,
+  );
 }
 
 // ================= 粒子/火花 =================
@@ -565,6 +580,9 @@ export function hitPlate(g, sh, pl, segP0, segP1, hooks = {}) {
   const eff = pl.effKe();
   const instant = (sh.fuz !== null && sh.fuz <= 1.0) || sh.d.typ === "HESH";
   const hasFan = sh.d.boom_ang !== null && sh.d.boom_ang !== undefined && sh.d.boom_pen > 0;
+  if (hooks?.onImpact) {
+    hooks.onImpact({ kind: "plate", x: cx, y: cy, arn: pl.arn, shell: sh.d.name, typ: sh.d.typ });
+  }
 
   if (pl.arn === "爆反") {
     sparksLocal(g, cx, cy, 8, [255, 170, 60]);
@@ -628,11 +646,11 @@ export function hitPlate(g, sh, pl, segP0, segP1, hooks = {}) {
     sh.y = cy + (sh.vy / ns) * (pl.w / 2 + 12);
     sh.cooldown = 1;
     sh.cd_plate = pl;
-    // 网页版：任何动能穿甲弹每次普通击穿都在板背面真实穿出点撒 45° 破片扇。
+    // 网页版：任何动能穿甲弹每次普通击穿都在板背面真实穿出点撒破片扇（角度按弹种）。
     const exit = rayRectExit(cx, cy, ux, uy, pl.cx, pl.cy, pl.ln, pl.ang, pl.w);
     const exitX = exit ? exit[0] : cx + ux * (pl.w / 2 + 12);
     const exitY = exit ? exit[1] : cy + uy * (pl.w / 2 + 12);
-    spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy);
+    spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy, hooks);
     // APHE：首次击穿启动米制延时；后续击穿不重置计时（累计在 stepGame 中）。
     if (isApheShell(sh.d) && !sh.apheTimerActive) {
       sh.apheTimerActive = true;
@@ -968,6 +986,9 @@ export function stepGame(g, mouse = null) {
       for (const p of g.pigs) {
         if (!p.alive) continue;
         if (segSegDist([sh.px, sh.py], [sh.x, sh.y], [p.x, p.y], [p.x, p.y]) < p.r) {
+          if (hooks?.onImpact) {
+            hooks.onImpact({ kind: "bvvd", x: p.x, y: p.y, shell: sh.d.name, typ: sh.d.typ });
+          }
           let nx = sh.px - p.x;
           let ny = sh.py - p.y;
           const nl = Math.hypot(nx, ny) || 1;

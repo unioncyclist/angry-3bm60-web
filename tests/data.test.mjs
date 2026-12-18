@@ -33,14 +33,24 @@ test("数据表：字段完整、名称唯一、数值有限", () => {
     assert.equal(d.kinetic, KINETIC.has(d.typ));
     if (d.kinetic) {
       assert.equal(d.frag_range_m, C.FRAG_RANGE_DEFAULT_M);
+      assert.equal(d.frag_angle_deg, d.typ === "APCR" ? C.FRAG_ANGLE_APCR_DEG : C.FRAG_ANGLE_DEG);
     } else {
       assert.equal(d.frag_range_m, null);
+      assert.equal(d.frag_angle_deg, null);
     }
     const isAphe = d.kinetic && d.fill !== null && d.fill > 0;
     if (isAphe) {
       assert.equal(d.aphe_delay_m, C.APHE_DELAY_DEFAULT_M);
       const expected = Math.round((C.APHE_BOOM_PEN_BASE + C.APHE_BOOM_PEN_FILL_K * d.fill) * 10) / 10;
       assert.ok(Math.abs(d.boom_pen - expected) < 1e-9, `${d.name}: boom_pen=${d.boom_pen}, 期望 ${expected}`);
+      const rawBlast = Math.min(
+        C.BLAST_MAX_M,
+        Math.max(Math.cbrt(d.fill) * C.BLAST_FILL_K, d.jet_pen / 70, C.BLAST_MIN_M),
+      ) * C.PX_PER_M;
+      assert.ok(
+        Math.abs(d.blast - rawBlast * C.APHE_BLAST_MULT) < 1e-6,
+        `${d.name}: APHE blast 应翻倍，实际 ${d.blast}，期望 ${rawBlast * C.APHE_BLAST_MULT}`,
+      );
     } else {
       assert.equal(d.aphe_delay_m, null);
       assert.equal(d.boom_pen, d.jet_pen || 0);
@@ -72,19 +82,27 @@ test("弹种分类覆盖：54 弹包含 APFSDS / HE / HEAT-FS / HESH / ATGM / AT
   assert.ok(shells.every((d) => d.boom_world === false || d.name === "TOW-2B"));
 });
 
-test("写实毁伤数据：40 种动能弹有破片字段，14 发 APHE 类有延时与装药公式穿深", () => {
+test("写实毁伤数据：40 动能弹有破片字段（APCR 45°、其余 60°），APHE 延时 5m 且杀伤半径翻倍", () => {
   const kinetic = shells.filter((d) => d.kinetic);
   assert.equal(kinetic.length, 40);
   assert.ok(kinetic.every((d) => d.frag_range_m === 5));
+  assert.equal(shells.filter((d) => d.typ === "APCR").length, 6);
+  assert.ok(shells.filter((d) => d.typ === "APCR").every((d) => d.frag_angle_deg === 45));
+  assert.ok(kinetic.filter((d) => d.typ !== "APCR").every((d) => d.frag_angle_deg === 60));
   const aphe = shells.filter((d) => d.aphe_delay_m !== null);
   assert.equal(aphe.length, 14);
+  assert.ok(aphe.every((d) => d.aphe_delay_m === 5));
   assert.ok(aphe.every((d) => ["APC", "APHE", "APHEBC", "APCBC"].includes(d.typ) && d.fill > 0));
   const br471 = shells.find((d) => d.name === "BR-471");
   assert.equal(br471.fill, 0.16);
   assert.equal(br471.boom_pen, 5.5);
   assert.equal(br471.jet_pen, 5.5); // 原始上游数值保留，仅 boom_pen 是拟合后的判定值
+  assert.ok(Math.abs(br471.blast - 65.14602279827776 * 2) < 1e-6);
   const pzgr = shells.find((d) => d.name === "PzGr 39 (88)");
   assert.equal(pzgr.boom_pen, 3.4);
+  assert.ok(Math.abs(pzgr.blast - 48 * 2) < 1e-6);
+  const m62 = shells.find((d) => d.name === "M62 shell");
+  assert.ok(Math.abs(m62.blast - 48.2487091030687 * 2) < 1e-6);
   const m51 = shells.find((d) => d.name === "M51B1 shot");
   assert.equal(m51.kinetic, true);
   assert.equal(m51.fill, null);

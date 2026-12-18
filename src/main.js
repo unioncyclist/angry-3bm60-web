@@ -3,7 +3,9 @@
 // 物理、碰撞、装甲与弹种数据全部来自 src/engine.js 与 src/data/*.json，本文件只做表现与交互。
 
 import * as engine from "./engine.js";
-import { W, H, GROUND, ANCHOR, PX_PER_M, MAX_LEVELS } from "./constants.js";
+import {
+  W, H, GROUND, ANCHOR, PX_PER_M, MAX_LEVELS, FRAG_ANGLE_DEG, APHE_DELAY_DEFAULT_M,
+} from "./constants.js";
 import {
   loadLevels as loadStoredLevels,
   saveLevels as persistLevelsToStorage,
@@ -11,6 +13,7 @@ import {
   saveBgm as persistBgmToStorage,
 } from "./storage.js";
 import { createAudio } from "./audio.js";
+import { snapshotRenderState, buildInterpolatedGame } from "./interpolate.js";
 
 /* ==========================================================================
    视觉模块（src/icons.js / src/renderer.js）：按契约动态载入；缺失或报错时使用内置占位兜底。
@@ -267,6 +270,12 @@ const SLOT_GAP = 6;
 const BAR_W = 300;
 const STEP_MS = 1000 / 60;
 const MAX_STEPS = 4;
+// 命中慢放（仅表现层时间缩放）：仿真仍按固定 60Hz 步进，只把真实时间换成更少的步数。
+// 可通过这三个常量调时长、倍率与回弹斜坡，不影响任何单发弹道/伤害结果。
+const HIT_SLOWMO_SCALE = 0.35;
+const HIT_SLOWMO_MS = 900;
+const HIT_SLOWMO_RAMP_OUT_MS = 220;
+const HIT_SLOWMO_COOLDOWN_MS = 160;
 
 /** HTML 转义（关卡名 / 弹种名可来自用户或存档）。 */
 function esc(value) {
@@ -330,6 +339,12 @@ let aimPointerId = null;
 let dragPointerId = null;
 let lastFrameTime = 0;
 let accumulator = 0;
+let hitSlowUntil = 0;
+let hitSlowCooldownUntil = 0;
+let hitSlowTriggerCount = 0;
+let hitSlowWasActive = false;
+let prevRenderState = null;      // 上一个逻辑步前的渲染快照（帧间插值用）
+let renderFrameGame = null;      // 本帧实际交给 renderer 的只读代理 game
 let editorStatusTimer = 0;
 let fitQueued = false;
 let renderErrLogged = false;
@@ -344,6 +359,44 @@ let ammoBarNodes = [];
 let lastHudLevel = null;
 let lastHudAmmo = null;
 let lastHudEnemies = null;
+
+/* ==========================================================================
+   命中慢放：性能层时间缩放（不改变引擎的固定步长）
+   ========================================================================== */
+function resetHitSlowMo() {
+  hitSlowUntil = 0;
+  hitSlowCooldownUntil = 0;
+  hitSlowTriggerCount = 0;
+  hitSlowWasActive = false;
+  prevRenderState = null;
+  renderFrameGame = null;
+  if (els.world) els.world.dataset.slowmo = "false";
+}
+
+/** 由引擎 onImpact（板接触、BVVD 接触、爆炸/破片击杀）触发；冷却期间忽略重复命中。 */
+function triggerHitSlowMo(now = performance.now()) {
+  if (state.mode !== "play" || !state.game) return false;
+  if (now < hitSlowCooldownUntil) return false;
+  hitSlowUntil = now + HIT_SLOWMO_MS;
+  hitSlowCooldownUntil = hitSlowUntil + HIT_SLOWMO_COOLDOWN_MS;
+  hitSlowTriggerCount += 1;
+  hitSlowWasActive = true;
+  if (els.world) els.world.dataset.slowmo = "true";
+  return true;
+}
+
+function hitSlowMoActive(now = performance.now()) {
+  return now < hitSlowUntil;
+}
+
+/** 0.35× 常速段，末尾 220ms 线性回到 1×，避免踩死刹车的突兀。 */
+function hitSlowMoScaleAt(now = performance.now()) {
+  if (!(now < hitSlowUntil)) return 1;
+  const remain = hitSlowUntil - now;
+  if (remain >= HIT_SLOWMO_RAMP_OUT_MS) return HIT_SLOWMO_SCALE;
+  const k = Math.max(0, Math.min(1, remain / HIT_SLOWMO_RAMP_OUT_MS));
+  return HIT_SLOWMO_SCALE + (1 - HIT_SLOWMO_SCALE) * (1 - k);
+}
 
 function currentLevel() {
   return state.levels[state.levelIndex] || null;
@@ -474,14 +527,15 @@ function buildInfoPanel(def) {
   const norm = Number(def.normalize) || 0;
   lines.push(`<p class="info-line info-line--norm"><span class="k">转正角:</span> <b class="v">${norm >= 0 ? "+" : ""}${gfmt(norm)}°</b></p>`);
   if (isAphe) {
-    lines.push(`<p class="info-line info-line--fuse"><span class="k">穿板延时:</span> <b class="v">${gfmt(def.aphe_delay_m ?? 1)} m</b></p>`);
+    lines.push(`<p class="info-line info-line--fuse"><span class="k">穿板延时:</span> <b class="v">${gfmt(def.aphe_delay_m ?? APHE_DELAY_DEFAULT_M)} m</b></p>`);
   } else if (fm !== null && fm !== undefined) {
     lines.push(fm > 0
       ? `<p class="info-line info-line--fuse"><span class="k">引信灵敏度:</span> <b class="v">${gfmt(fm)} mm</b></p>`
       : `<p class="info-line info-line--fuse"><span class="k">引信:</span> <b class="v">瞬发</b></p>`);
   }
   if (isKinetic) {
-    lines.push(`<p class="info-line info-line--frag"><span class="k">穿甲破片:</span> <b class="v">45° · 射程 ${gfmt(def.frag_range_m ?? 5)} m · 穿深≤30 mm</b></p>`);
+    const fragAngle = def.frag_angle_deg ?? FRAG_ANGLE_DEG;
+    lines.push(`<p class="info-line info-line--frag"><span class="k">穿甲破片:</span> <b class="v">${gfmt(fragAngle)}° · 射程 ${gfmt(def.frag_range_m ?? 5)} m · 穿深≤30 mm</b></p>`);
   }
   if (def.blast) {
     let bt = `爆炸半径: ${gfmt(def.blast / PX_PER_M)} m`;
@@ -626,6 +680,8 @@ function renderResult(force = false) {
   const g = state.game;
   if (!g) return;
   const over = g.over || null;
+  // 命中慢放播完再弹结算层，避免最后一击的慢放被结算层盖住。
+  if (over && !force && hitSlowMoActive(performance.now())) return;
   if (!force && over === resultShownFor) return;
   resultShownFor = over;
   if (!over) {
@@ -655,6 +711,7 @@ function renderResult(force = false) {
 }
 
 function resetPlayUiTracking() {
+  resetHitSlowMo();
   infoUiSig = "";
   infoDefObj = null;
   resultShownFor = undefined;
@@ -1040,7 +1097,7 @@ function showHoverCardFor(idx) {
   html += `<p>初速: ${esc(def.v0)}${def.fill ? ` · 装药: ${gfmt(def.fill)}kg` : ""}</p>`;
   if (def.pen !== null && def.pen !== undefined) html += `<p>动能穿深: ${gfmt(def.pen)}mm</p>`;
   if (def.boom_pen !== null && def.boom_pen !== undefined && def.boom_pen > 0) html += `<p>爆炸穿深: ${gfmt(def.boom_pen)}mm</p>`;
-  if (engine.isApheShell(def)) html += `<p>穿板延时: ${gfmt(def.aphe_delay_m ?? 1)}m</p>`;
+  if (engine.isApheShell(def)) html += `<p>穿板延时: ${gfmt(def.aphe_delay_m ?? APHE_DELAY_DEFAULT_M)}m</p>`;
   if (def.blast) html += `<p>爆炸半径: ${gfmt(def.blast / PX_PER_M)}m</p>`;
   if (traitFirst) html += `<p class="hc-trait">${esc(traitFirst)}</p>`;
   els.ammoHoverCard.innerHTML = html;
@@ -1452,6 +1509,9 @@ function createHooks() {
     },
     onLaunch() {
       state.lastLaunchAt = performance.now();
+    },
+    onImpact() {
+      triggerHitSlowMo(performance.now());
     },
   };
 }
@@ -2162,7 +2222,8 @@ function draw(now) {
     mode,
     time: now / 1000,
     mouse: { x: state.mouse.x, y: state.mouse.y },
-    game: mode === "play" ? state.game : null,
+    // 渲染用只读插值代理：慢放/任意卡顿时按 accumulator 在 60Hz 步之间平滑补帧。
+    game: mode === "play" ? (renderFrameGame || state.game) : null,
     level: mode === "edit" ? currentLevel() : null,
     armors: state.armors,
     levelIndex: state.levelIndex,
@@ -2205,12 +2266,21 @@ function loop(now) {
   if (!(dt > 0)) dt = 0;
   if (dt > STEP_MS * MAX_STEPS) dt = STEP_MS * MAX_STEPS; // 切后台/卡顿最多补 4 步，不爆帧
 
+  if (hitSlowWasActive && !(now < hitSlowUntil)) {
+    hitSlowWasActive = false;
+    if (els.world) els.world.dataset.slowmo = "false";
+    // 慢放结束后补一次 HUD 渲染，放出此前被压住的结算层。
+    if (state.mode === "play" && state.game) updatePlayHud(false);
+  }
+
   if (state.mode === "play" && state.game && !document.hidden) {
-    accumulator += dt;
+    accumulator += dt * hitSlowMoScaleAt(now);
     let steps = 0;
     while (accumulator >= STEP_MS && steps < MAX_STEPS) {
       const g = state.game;
       if (!g) break;
+      // 记下本步之前的渲染状态，步后用 prev→current 的帧间插值。
+      prevRenderState = snapshotRenderState(g);
       // 先更新鼠标坐标（state.mouse 已在 pointermove 中更新），再推进物理
       engine.stepGame(g, [state.mouse.x, state.mouse.y]);
       engine.stepEffects(g);
@@ -2219,8 +2289,13 @@ function loop(now) {
       updatePlayHud(false); // step 后同步 DOM HUD / 底栏 / 详情 / 结算
     }
     if (accumulator > STEP_MS * MAX_STEPS) accumulator = 0; // 丢弃异常积压
+    const alpha = Math.max(0, Math.min(1, accumulator / STEP_MS));
+    renderFrameGame = prevRenderState
+      ? buildInterpolatedGame(state.game, prevRenderState, alpha)
+      : null;
   } else {
     accumulator = 0;
+    renderFrameGame = null;
   }
 
   draw(now);
@@ -2258,6 +2333,17 @@ function installTestHooks() {
     getGame: () => state.game,
     getLevels: () => state.levels,
     getCurrentLevelIndex: () => state.levelIndex,
+    getSlowMo: () => {
+      const now = performance.now();
+      return {
+        active: hitSlowMoActive(now),
+        scale: hitSlowMoScaleAt(now),
+        remainingMs: Math.max(0, hitSlowUntil - now),
+        triggerCount: hitSlowTriggerCount,
+        interpolating: !!renderFrameGame,
+        alpha: Math.max(0, Math.min(1, accumulator / STEP_MS)),
+      };
+    },
     getEditorState: () => ({
       mode: state.mode,
       tool: ed.tool,

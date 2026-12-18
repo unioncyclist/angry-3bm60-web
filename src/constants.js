@@ -55,18 +55,20 @@ export const JET_KILL = JET_KILL_M * PX_PER_M;
 export const BLAST_MAX = BLAST_MAX_M * PX_PER_M;
 
 // 写实毁伤覆盖（网页版新增，不改变上游对照历史数据）：
-// 全部动能穿甲类型在每次普通穿板后产生 45° 穿甲破片扇；APHE 穿板后走米制延时。
+// 全部动能穿甲类型在每次普通穿板后产生 60° 穿甲破片扇；APHE 穿板后走米制延时。
 export const KINETIC_TYPES = Object.freeze([
   "AP", "APBC", "APC", "APHE", "APHEBC", "APCBC", "APCR", "APDS", "APFSDS",
 ]);
-export const FRAG_ANGLE_DEG = 45.0;
+export const FRAG_ANGLE_DEG = 60.0;
+export const FRAG_ANGLE_APCR_DEG = 45.0;
 export const FRAG_RAYS = 36;
 export const FRAG_PEN_RATIO = 0.2;
 export const FRAG_PEN_CAP_MM = 30.0;
 export const FRAG_RANGE_DEFAULT_M = 5.0;
-export const APHE_DELAY_DEFAULT_M = 1.0;
+export const APHE_DELAY_DEFAULT_M = 5.0;
 export const APHE_BOOM_PEN_BASE = 2.1;
 export const APHE_BOOM_PEN_FILL_K = 21.0;
+export const APHE_BLAST_MULT = 2.0;
 export const FRAG_T = 18;
 export const FRAG_COL = [255, 224, 160];
 

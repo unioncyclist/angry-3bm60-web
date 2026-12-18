@@ -225,7 +225,7 @@ test("hitPlate：未穿弹体消失并飘字；跳弹不扣弹体且速度按公
 });
 
 test("hitPlate：APHE 穿薄板启动米制延时并出破片；瞬发 HE 撞击即爆并销毁附近目标", () => {
-  // M62（带装药 APCBC, fill 0.065）不再用旧 fuz；穿薄板后启动计时、出 45° 破片扇，不立刻爆。
+  // M62（带装药 APCBC, fill 0.065）不再用旧 fuz；穿薄板后启动 5m 计时、出 60° 破片扇，不立刻爆。
   const thin = new Plate({ cx: 300, cy: 300, ln: 100, t: 10, ang: -90, arn: "铸造" }, armors);
   const g = blankGame({ plates: [thin], pigs: [] });
   const sh = new Shell(shell("M62 shell"));
@@ -239,7 +239,7 @@ test("hitPlate：APHE 穿薄板启动米制延时并出破片；瞬发 HE 撞击
   near(sh.penTravel, 0);
   assert.equal(g.frags.length, 1);
   assert.equal(g.jets.length, 0);
-  assert.equal(g.frags[0][3], 45);
+  assert.equal(g.frags[0][3], 60);
   assert.equal(g.frags[0][7].length, 36);
   assert.equal(g.frags[0][2], 150);
   assert.equal(g.floats.some((f) => f[0] === "未穿!"), false);

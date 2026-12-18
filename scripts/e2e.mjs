@@ -196,8 +196,8 @@ async function scenarioDefault(browser) {
   assert.match(infoText, /装药/);
   assert.match(infoText, /转正角/);
   assert.match(infoText, /爆炸穿深:\s*3\.5 mm/, "APHE 爆炸穿深应显示装药公式值 3.5mm");
-  assert.match(infoText, /穿板延时:\s*1 m/, "APHE 详情应显示新米制延时");
-  assert.match(infoText, /穿甲破片:\s*45° · 射程 5 m/, "动能弹详情应显示破片参数");
+  assert.match(infoText, /穿板延时:\s*5 m/, "APHE 详情应显示 5m 穿板延时");
+  assert.match(infoText, /穿甲破片:\s*60° · 射程 5 m/, "动能弹详情应显示 60° 破片参数");
   await shot(page, "04-info-panel.png");
   await clickLogical(page, 60, 260); // 点面板外关闭
   await page.waitForFunction(() => window.__app.getGame()?.infoOpen === false);
@@ -233,6 +233,13 @@ async function scenarioDefault(browser) {
   await page.waitForTimeout(360);
   await shot(page, "05-shot-in-flight.png");
   assert.equal(await page.evaluate(() => window.__app.getGame().ammo["M62 shell"]), 0, "松手发射后应扣 1 发");
+  // 命中后进入表现层慢放：只缩放主循环时间，固定 60Hz 逻辑不变。
+  await page.waitForFunction(() => window.__app.getSlowMo().active === true, null, { timeout: 3000 });
+  const slowAtHit = await page.evaluate(() => window.__app.getSlowMo());
+  assert.equal(slowAtHit.active, true, "命中装甲/目标后应进入慢放窗口");
+  assert.ok(slowAtHit.scale < 1, `慢放中时间倍率应小于 1，实际 ${slowAtHit.scale}`);
+  assert.equal(slowAtHit.interpolating, true, "慢放期间应启用 60Hz 帧间插值代理，避免一卡一卡");
+  assert.ok(slowAtHit.triggerCount >= 1, "命中事件应触发过慢放");
   await waitShotSettled(page);
   const afterShot = await page.evaluate(() => {
     const g = window.__app.getGame();
@@ -243,14 +250,14 @@ async function scenarioDefault(browser) {
       floatsSeen: g.floats.map((f) => f[0]),
     };
   });
-  assert.deepEqual(afterShot.pigs, [false, true, true], "θ=-15° 首发应击杀 1 个目标（与引擎离线结果一致）");
+  assert.deepEqual(afterShot.pigs, [false, false, true], "θ=-15° 首发在 60° 破片 + 5m APHE 延时下应击杀 2 个目标（与引擎离线结果一致）");
   assert.equal(afterShot.over, null);
   assert.equal(afterShot.selected, "M93 shot", "弹尽后自动换到下一个仍有弹的弹种");
   assert.equal(afterShot.ammoTotal, "4");
-  assert.equal(afterShot.enemies, "2");
+  assert.equal(afterShot.enemies, "1");
   assert.equal(afterShot.state, "ready");
   await shot(page, "06-after-hit.png");
-  passed.push("真实 Pointer 拖拽瞄准 → 松手发射 → 物理命中 1 目标，弹药 5→4、自动换弹");
+  passed.push("真实 Pointer 拖拽瞄准 → 松手发射 → 命中后慢放 → 物理击杀 2 目标，弹药 5→4、自动换弹");
 
   // BGM 开关
   const bgmBefore = await byTestId(page, "bgm-toggle").getAttribute("aria-pressed");

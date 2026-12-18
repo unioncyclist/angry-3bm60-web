@@ -1,11 +1,11 @@
 // 网页版“写实毁伤”规则回归（与上游 1:1 对照有意分离）。
-// 覆盖：45° 动能穿甲破片、APHE 米制延时、非攻顶导弹入射方向。
+// 覆盖：60° 动能穿甲破片（APCR 保持 45°）、APHE 5m 延时、爆炸半径翻倍、非攻顶导弹入射方向。
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as C from "../src/constants.js";
 import {
-  Plate, Pig, Shell, hitPlate, stepGame, stepEffects, fragmentFanDamage,
-  fragmentPenForPlate, fragRangePx, isApheShell, isKineticShell,
+  Plate, Pig, Shell, hitPlate, stepGame, stepEffects, fanDamage, fragmentFanDamage,
+  fragmentPenForPlate, fragRangePx, fragAngleDegFor, isApheShell, isKineticShell,
 } from "../src/engine.js";
 import { rayRectExit } from "../src/geometry.js";
 import { shells, armors, shell, blankGame } from "./helpers.mjs";
@@ -24,6 +24,9 @@ test("数据辅助：动能/APHE 分类、破片穿深=min(effKe×0.2,30)、射�
   near(fragmentPenForPlate(thin), 12);
   near(fragmentPenForPlate(thick), 30); // 60mm→12mm；300mm→封顶 30mm
   near(fragRangePx(shell("3BM60")), 150);
+  assert.equal(fragAngleDegFor(shell("M79 shot")), 60);
+  assert.equal(fragAngleDegFor(shell("M93 shot")), 45, "APCR 不参与 60° 扩角");
+  near(fragAngleDegFor(shell("M62 shell")), 60);
   assert.ok(shells.filter(isKineticShell).every((d) => d.frag_range_m === 5));
 });
 
@@ -42,7 +45,7 @@ test("rayRectExit：水平/旋转板取实际背面穿出点，而不是 expande
   assert.equal(rayRectExit(200, 300, 0, 1, 300, 300, 100, 0, 20), null);
 });
 
-test("动能击穿：每次普通穿板都产生独立 45°/36 射线破片，起点=背面真实穿出点", () => {
+test("动能击穿：AP 产生独立 60°/36 射线破片，起点=背面真实穿出点", () => {
   const plate = new Plate({ cx: 300, cy: 300, ln: 200, t: 60, ang: -90, arn: "轧压均质" }, armors);
   const sh = new Shell(shell("M79 shot")); // AP, pen 132, 无装药
   sh.state = "fly"; sh.x = 250; sh.y = 300; sh.px = 250; sh.py = 300; sh.vx = 10; sh.vy = 0;
@@ -59,8 +62,8 @@ test("动能击穿：每次普通穿板都产生独立 45°/36 射线破片，�
   near(ft[0], 302.7);
   near(ft[1], 300);
   near(ft[2], 150); // 5m
-  near(ft[3], 45);
-  near(ft[5], -Math.PI / 8); // 中轴 0° 的 45° 扇 = -22.5°..22.5°
+  near(ft[3], 60);
+  near(ft[5], -Math.PI / 6); // 中轴 0° 的 60° 扇 = -30°..30°
   assert.equal(ft[6], 0);
   assert.equal(ft[7].length, 36);
   assert.ok(ft[7].every((r) => Math.abs(r - 150) < 1e-6));
@@ -70,11 +73,30 @@ test("动能击穿：每次普通穿板都产生独立 45°/36 射线破片，�
   assert.equal(g.frags.length, n);
 });
 
+test("APCR 破片不加强：仍为 45°/36 射线/5m，穿深仍按同一小 AP 公式", () => {
+  const plate = new Plate({ cx: 300, cy: 300, ln: 200, t: 60, ang: -90, arn: "轧压均质" }, armors);
+  const sh = new Shell(shell("M93 shot")); // APCR, pen 186, 无装药
+  sh.state = "fly"; sh.x = 250; sh.y = 300; sh.px = 250; sh.py = 300; sh.vx = 10; sh.vy = 0;
+  const g = blankGame({ plates: [plate] });
+  assert.equal(hitPlate(g, sh, plate, [250, 300], [350, 300]), false);
+  assert.equal(g.frags.length, 1);
+  const ft = g.frags[0];
+  near(ft[3], 45, 1e-9);
+  near(ft[5], -Math.PI / 8, 1e-9); // -22.5°
+  near(ft[2], 150);
+  assert.equal(ft[7].length, 36);
+  // 穿深仍 = effKe 60×0.2=12mm：一根 0° 射线打到 6mm 等效木头可毁
+  const wood = new Plate({ cx: 390, cy: 300, ln: 240, t: 60, ang: -90, arn: "木头" }, armors);
+  const g2 = blankGame({ plates: [wood] });
+  fragmentFanDamage(g2, 303, 300, 0, fragmentPenForPlate(plate), 150, fragAngleDegFor(shell("M93 shot")));
+  assert.equal(wood.alive, false);
+});
+
 test("破片判定：12mm 破片可毁木头(6mm 等效)→剩 6mm；严格 > 使第二块 6mm 木头挡下", () => {
   const first = new Plate({ cx: 180, cy: 300, ln: 240, t: 60, ang: -90, arn: "木头" }, armors);
-  const second = new Plate({ cx: 230, cy: 300, ln: 240, t: 60, ang: -90, arn: "木头" }, armors);
-  const pigMid = new Pig(205, 12, 300);
-  const pigBehindSecond = new Pig(245, 12, 300);
+  const second = new Plate({ cx: 220, cy: 300, ln: 240, t: 60, ang: -90, arn: "木头" }, armors);
+  const pigMid = new Pig(200, 12, 300);
+  const pigBehindSecond = new Pig(235, 12, 300);
   const g = blankGame({ plates: [first, second], pigs: [pigMid, pigBehindSecond] });
   fragmentFanDamage(g, 100, 300, 0, 12, 150);
   assert.equal(first.alive, false, "12 > 6 → 第一块木头整块毁");
@@ -83,9 +105,9 @@ test("破片判定：12mm 破片可毁木头(6mm 等效)→剩 6mm；严格 > �
   assert.equal(pigBehindSecond.alive, true, "第二块存活木头挡住后面的 BVVD");
   assert.equal(g.frags.length, 1);
   assert.equal(g.jets.length, 0);
-  // 所有射线都在第二块木头处被截断：沿射线距离 130..130/cos(22.5°)
-  const maxRay = 130 / Math.cos((C.FRAG_ANGLE_DEG * Math.PI) / 360);
-  assert.ok(g.frags[0][7].every((r) => r >= 130 - 1e-6 && r <= maxRay + 1e-6));
+  // 所有射线都在第二块木头处被截断：沿射线距离 120..120/cos(30°)
+  const maxRay = 120 / Math.cos((C.FRAG_ANGLE_DEG * Math.PI) / 360);
+  assert.ok(g.frags[0][7].every((r) => r >= 120 - 1e-6 && r <= maxRay + 1e-6));
 });
 
 test("破片判定：RHA 用 effHe 严格阈值；efKe 60mm→12mm，300mm 封顶 30mm", () => {
@@ -104,11 +126,11 @@ test("破片判定：RHA 用 effHe 严格阈值；efKe 60mm→12mm，300mm 封�
   assert.ok(g2.frags[0][7].every((r) => Math.abs(r - 150) < 1e-6));
 });
 
-test("破片与 APHE 双触发：M62 穿 60mm 钢板时即出破片并开始 1m 计时", () => {
+test("破片与 APHE 双触发：M62 穿 60mm 钢板时即出 60° 破片并开始 5m 计时", () => {
   const plate = new Plate({ cx: 300, cy: 300, ln: 200, t: 60, ang: -90, arn: "轧压均质" }, armors);
   const wood = new Plate({ cx: 380, cy: 300, ln: 240, t: 60, ang: -90, arn: "木头" }, armors);
   const g = blankGame({ plates: [plate, wood], pigs: [] });
-  const sh = new Shell(shell("M62 shell")); // fill .065 → 12mm 破片、1m 延时
+  const sh = new Shell(shell("M62 shell")); // fill .065 → 12mm 破片、5m 延时
   sh.state = "fly"; sh.x = 250; sh.y = 300; sh.px = 250; sh.py = 300; sh.vx = 8; sh.vy = 0;
   assert.equal(hitPlate(g, sh, plate, [250, 300], [350, 300]), false);
   assert.equal(sh.state, "fly");
@@ -116,14 +138,17 @@ test("破片与 APHE 双触发：M62 穿 60mm 钢板时即出破片并开始 1m 
   near(sh.penTravel, 0);
   assert.equal(sh.fuz, null);
   assert.equal(g.frags.length, 1);
+  assert.equal(g.frags[0][3], 60);
   assert.equal(g.jets.length, 0, "穿甲瞬间只有破片扇，不立刻触发 360° 爆炸");
   assert.equal(wood.alive, false, "60mm 钢板的 12mm 破片毁掉 6mm 爆炸等效的木头");
 });
 
-test("APHE 计时：首次穿板累计实际飞行路径，1m=30px 走满即在精确点 360° 起爆；后续穿板不重置", () => {
+test("APHE 计时：首次穿板累计实际飞行路径，5m=150px 走满即在精确点 360° 起爆；后续穿板不重置", () => {
   const plate = new Plate({ cx: 300, cy: 300, ln: 200, t: 60, ang: -90, arn: "轧压均质" }, armors);
   const farPig = new Pig(850, 18, 300);
-  const sh = new Shell(shell("BR-471")); // fill .16 → 新 boom_pen 5.5；1m 延时
+  const d = shell("BR-471"); // fill .16 → 新 boom_pen 5.5；5m 延时
+  d.grav = 0; // 本测只隔离验证路径累计，去掉重力让 15 步各走 10px 整
+  const sh = new Shell(d);
   sh.state = "fly"; sh.x = 250; sh.y = 300; sh.px = 250; sh.py = 300; sh.vx = 10; sh.vy = 0;
   const g = blankGame({ plates: [plate], pigs: [farPig], shell: sh });
   assert.equal(hitPlate(g, sh, plate, [250, 300], [350, 300]), false);
@@ -132,19 +157,18 @@ test("APHE 计时：首次穿板累计实际飞行路径，1m=30px 走满即在�
   g.plates = []; // 隔离掉落/后续碰撞，只验证计时和爆炸点
   sh.x = 304; sh.y = 300; sh.px = 304; sh.py = 300;
   sh.vx = 10; sh.vy = 0;
-  stepGame(g, [900, 300]);
-  assert.equal(sh.state, "fly");
-  assert.ok(sh.penTravel >= 10 && sh.penTravel < 10.1, `penTravel=${sh.penTravel}`);
-  stepGame(g, [900, 300]);
-  assert.equal(sh.state, "fly");
-  assert.ok(sh.penTravel >= 20 && sh.penTravel < 20.2, `penTravel=${sh.penTravel}`);
-  assert.equal(g.jets.length, 0);
+  for (let i = 0; i < 14; i += 1) {
+    stepGame(g, [900, 300]);
+    assert.equal(sh.state, "fly");
+    near(sh.penTravel, (i + 1) * 10, 1e-9);
+    assert.equal(g.jets.length, 0);
+  }
   stepGame(g, [900, 300]);
   assert.equal(sh.state, "done");
-  assert.ok(Math.abs(sh.x - 334) < 0.05, `x=${sh.x}`);
-  assert.ok(Math.abs(sh.y - 300) < 1.1, `y=${sh.y}`); // 重力让小口径/大 grav 的路径略向下
-  assert.equal(g.jets.length, 1, "走满 30px 触发 360° APHE 爆炸（g.jets）");
-  near(sh.penTravel, 30);
+  near(sh.x, 454, 1e-9);
+  near(sh.y, 300, 1e-9);
+  assert.equal(g.jets.length, 1, "走满 150px 触发 360° APHE 爆炸（g.jets）");
+  near(sh.penTravel, 150, 1e-9);
   assert.equal(g.plates.some((p) => p.alive), false);
   assert.equal(sh.apheTimerActive, true, "状态字段保留但壳体已 done");
 });
@@ -219,7 +243,7 @@ test("导弹方向：非攻顶导弹命中板取速度方向；TOW-2B 保持固�
 test("破片视觉：独立 g.frags 按 FRAG_T 计时移除，不影响 g.jets 的 JET_T", () => {
   const g = blankGame({
     jets: [[0, 0, 100, 20, [255, 140, 0], 0, 0, new Array(36).fill(100)]],
-    frags: [[100, 100, 150, 45, [255, 224, 160], 0, 0, new Array(36).fill(150)]],
+    frags: [[100, 100, 150, 60, [255, 224, 160], 0, 0, new Array(36).fill(150)]],
   });
   stepEffects(g);
   assert.equal(g.frags[0][6], 1);
@@ -228,4 +252,41 @@ test("破片视觉：独立 g.frags 按 FRAG_T 计时移除，不影响 g.jets �
   stepEffects(g);
   assert.equal(g.frags.length, 0);
   assert.equal(g.jets.length, 1, "短命破片计时不影响 40 帧热射流");
+});
+
+test("命中慢放事件：板接触、BVVD 接触、爆炸击杀与破片击杀都会触发 onImpact", () => {
+  const events = [];
+  const hooks = { onImpact(e) { events.push(e); } };
+  // 1) 普通装甲板接触（穿透或未穿都算命中）
+  const pl = new Plate({ cx: 300, cy: 300, ln: 200, t: 60, ang: -90, arn: "轧压均质" }, armors);
+  const g0 = blankGame({ plates: [pl] });
+  const sh0 = new Shell(shell("M79 shot"));
+  sh0.state = "fly"; sh0.vx = 10; sh0.vy = 0;
+  hitPlate(g0, sh0, pl, [250, 300], [350, 300], hooks);
+  assert.equal(events.at(-1).kind, "plate");
+
+  // 2) 炮弹直接命中 BVVD：stepGame 的 BVVD 接触分支
+  const pigA = new Pig(208, 12, 300);
+  const sh1 = new Shell(shell("M79 shot"));
+  sh1.state = "fly"; sh1.x = 200; sh1.y = 300; sh1.px = 200; sh1.py = 300; sh1.vx = 10; sh1.vy = 0;
+  const g1 = blankGame({ pigs: [pigA], shell: sh1, hooks });
+  stepGame(g1, [900, 300]);
+  assert.equal(pigA.alive, false);
+  assert.ok(events.some((e) => e.kind === "bvvd"));
+
+  // 3) 爆炸扇形击杀（HE/HEAT/导弹走 fanDamage）
+  events.length = 0;
+  const pigB = new Pig(310, 15, 300);
+  const g2 = blankGame({ pigs: [pigB] });
+  fanDamage(g2, 300, 300, shell("3OF45"), 0, 1, hooks);
+  assert.equal(pigB.alive, false);
+  assert.ok(events.some((e) => e.kind === "blast" && e.count >= 1));
+
+  // 4) 穿甲破片击杀
+  events.length = 0;
+  const pigC = new Pig(220, 15, 300);
+  const g3 = blankGame({ pigs: [pigC] });
+  fragmentFanDamage(g3, 100, 300, 0, 30, 150, C.FRAG_ANGLE_DEG, hooks);
+  assert.equal(pigC.alive, false);
+  assert.ok(events.some((e) => e.kind === "fragment" && e.count >= 1));
 });

@@ -19,19 +19,21 @@
    "JET_RAYS": 36,
    "BOOM_T": 22,
    "NUM_SHOTS": 10,
-   "FRAG_ANGLE_DEG": 45,
+   "FRAG_ANGLE_DEG": 60,
+   "FRAG_ANGLE_APCR_DEG": 45,
    "FRAG_RAYS": 36,
    "FRAG_PEN_RATIO": 0.2,
    "FRAG_PEN_CAP_MM": 30,
    "FRAG_RANGE_DEFAULT_M": 5,
-   "APHE_DELAY_DEFAULT_M": 1,
+   "APHE_DELAY_DEFAULT_M": 5,
    "APHE_BOOM_PEN_BASE": 2.1,
    "APHE_BOOM_PEN_FILL_K": 21,
+   "APHE_BLAST_MULT": 2,
    "FRAG_T": 18
   },
   "gameplay_overrides": {
-   "kinetic_fragment_fan": "all KINETIC_TYPES, every normal plate penetration, 45deg/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
-   "aphe": "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), delay from first penetration in meters (aphe_delay_m), 360deg explosion",
+   "kinetic_fragment_fan": "all KINETIC_TYPES, every normal plate penetration, per-shell frag_angle_deg (60deg; APCR stays 45deg)/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
+   "aphe": "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), blast*2, delay from first penetration in meters (aphe_delay_m=5), 360deg explosion",
    "missile_direction": "non-top-attack missiles use velocity direction for plate detonation; TOW-2B unchanged"
   }
  },
@@ -61,6 +63,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     255,
@@ -99,6 +102,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -131,7 +135,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.4,
    "boom_world": false,
    "boom_ang": [
@@ -140,7 +144,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -181,6 +186,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -222,6 +228,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -260,6 +267,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -292,7 +300,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.5,
    "boom_world": false,
    "boom_ang": [
@@ -301,7 +309,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     255,
     150,
@@ -342,6 +351,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -374,7 +384,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 65.14602279827776,
+   "blast": 130.2920455965555,
    "boom_pen": 5.5,
    "boom_world": false,
    "boom_ang": [
@@ -383,7 +393,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     255,
     150,
@@ -415,7 +426,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 60,
+   "blast": 120,
    "boom_pen": 4.7,
    "boom_world": false,
    "boom_ang": [
@@ -424,7 +435,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -465,6 +477,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -503,6 +516,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -535,7 +549,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 48.2487091030687,
+   "blast": 96.4974182061374,
    "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
@@ -544,7 +558,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -582,6 +597,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -620,6 +636,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -661,6 +678,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     190,
@@ -699,6 +717,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     170,
@@ -740,6 +759,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     255,
@@ -778,6 +798,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -810,7 +831,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.5,
    "boom_world": false,
    "boom_ang": [
@@ -819,7 +840,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -860,6 +882,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     190,
@@ -898,6 +921,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -936,6 +960,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -974,6 +999,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1012,6 +1038,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1044,7 +1071,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 48.2487091030687,
+   "blast": 96.4974182061374,
    "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
@@ -1053,7 +1080,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -1091,6 +1119,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1123,7 +1152,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.5,
    "boom_world": false,
    "boom_ang": [
@@ -1132,7 +1161,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -1164,7 +1194,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 48.2487091030687,
+   "blast": 96.4974182061374,
    "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
@@ -1173,7 +1203,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -1205,7 +1236,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.5,
    "boom_world": false,
    "boom_ang": [
@@ -1214,7 +1245,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     255,
     150,
@@ -1246,7 +1278,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 2.4,
    "boom_world": false,
    "boom_ang": [
@@ -1255,7 +1287,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     255,
     150,
@@ -1287,7 +1320,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 45,
+   "blast": 90,
    "boom_pen": 3.2,
    "boom_world": false,
    "boom_ang": [
@@ -1296,7 +1329,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     255,
     150,
@@ -1334,6 +1368,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1372,6 +1407,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     170,
@@ -1413,6 +1449,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     255,
@@ -1451,6 +1488,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1489,6 +1527,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1527,6 +1566,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1565,6 +1605,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1603,6 +1644,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1644,6 +1686,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     190,
@@ -1682,6 +1725,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     170,
@@ -1720,6 +1764,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1758,6 +1803,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1796,6 +1842,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 60,
    "aphe_delay_m": null,
    "color": [
     120,
@@ -1834,6 +1881,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1872,6 +1920,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1904,7 +1953,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 48,
+   "blast": 96,
    "boom_pen": 3.4,
    "boom_world": false,
    "boom_ang": [
@@ -1913,7 +1962,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -1951,6 +2001,7 @@
    "boom_world": false,
    "kinetic": true,
    "frag_range_m": 5,
+   "frag_angle_deg": 45,
    "aphe_delay_m": null,
    "color": [
     200,
@@ -1983,7 +2034,7 @@
    "jet_n": 1,
    "guided": false,
    "top_attack": false,
-   "blast": 48,
+   "blast": 96,
    "boom_pen": 3.4,
    "boom_world": false,
    "boom_ang": [
@@ -1992,7 +2043,8 @@
    ],
    "kinetic": true,
    "frag_range_m": 5,
-   "aphe_delay_m": 1,
+   "frag_angle_deg": 60,
+   "aphe_delay_m": 5,
    "color": [
     200,
     110,
@@ -2033,6 +2085,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -2074,6 +2127,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -2115,6 +2169,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     90,
@@ -2156,6 +2211,7 @@
    ],
    "kinetic": false,
    "frag_range_m": null,
+   "frag_angle_deg": null,
    "aphe_delay_m": null,
    "color": [
     200,

@@ -2,7 +2,7 @@
 
 日期：2026-12-15（Asia/Shanghai）；2026-12-19 追加 Round 4“写实毁伤”覆盖与 BVVD 原图
 工作目录：`D:\tigerwebgame`  
-状态：**Round 1–4 本地测试均通过；Round 4 变更尚未提交/推送。**
+状态：**Round 1–4 已推送（`5622e80`）；后续命中慢放、平滑插值与调参（APHE 5m 延时/半径×2、60° 破片/APCR 45°）本地测试通过，最新提交见远端 `main`。**
 
 > Round 4 说明：网页默认已启用 [写实毁伤覆盖](realism-rules.md)（APHE 延时/装药公式、动能穿甲破片、非攻顶导弹方向、BVVD 原图）。旧的 20 个 `hit_plate` oracle 用例与 10 个受影响的整局场景现为显式跳过；下文 §3–§8 保留 Round 1–3 历史记录，其中旧的 APHE 引信/导弹法线/无破片/全 12 场景一致等表述不再代表 Round 4 默认。
 
@@ -10,7 +10,7 @@
 
 | 检验 | 结果 | 用时 | 说明 |
 |---|---:|---:|---|
-| `npm test`（Node 内置 runner） | **82 项：80 通过，2 显式跳过** | ~0.8s | Round 4：6 数据 + 11 几何 + 28 引擎 + 10 写实毁伤 + 17 上游单点组 + 3 整局组 + 7 回归；跳过的 2 项是旧 `hit_plate` 组与旧受影响整局对照 |
+| `npm test`（Node 内置 runner） | **86 项：84 通过，2 显式跳过** | ~0.8s | Round 4 + 慢放/插值/调参：6 数据 + 11 几何 + 28 引擎 + 12 写实毁伤/事件 + 2 插值 + 17 上游单点组 + 3 整局组 + 7 回归；跳过的 2 项是旧 `hit_plate` 组与旧受影响整局对照 |
 | `npm run test:e2e`（真实 Chrome） | **31 / 31 项检查通过** | ~28s | 5 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败；新增 BVVD `assets/bvvd.png` 加载状态与 APHE 详情新字段断言 |
 | 上游 oracle 夹具 | **126 cases（20 个 hit_plate 跳过）** | — | 未受影响的 geometry/ricochet/pierce_slow_k/shell_pen/shell_angle/shell_launch/fan_damage/plates_fall/pig_physics/level_spawn 继续与上游一致 |
 | 整局 gameplay oracle | **12 scenarios（2 个 HE 继续跑，10 跳过）** | — | 未改动规则的 `range_HE_theta_0/-15` 仍与上游一致；涉及新规则的 10 个场景按设计退出默认套件 |
@@ -20,11 +20,14 @@
 
 ### Round 4 新增与迁移测试
 
-- `tests/realism.test.mjs`（10 项）：动能/APHE 分类与默认值、`rayRectExit` 背面穿出点、45°/36/5m 破片扇、木头与 RHA 的 `effHe` 严格阈值和 `rem -= effHe`、APHE 穿板双触发、首次穿板后 1m 实际路径累计与精确起爆点、后续穿板不重置、未穿硬板提前爆、跳弹不爆不启动、非攻顶导弹速度方向 / TOW-2B 固定向下 / HEAT 仍板法线、独立 `g.frags` 18 帧计时。
+- `tests/realism.test.mjs`（12 项）：动能/APHE 分类与默认值、`rayRectExit` 背面穿出点、60°/36/5m 破片扇（APCR 保持 45°）、木头与 RHA 的 `effHe` 严格阈值和 `rem -= effHe`、APHE 穿板双触发、首次穿板后 5m 实际路径累计与精确起爆点、后续穿板不重置、未穿硬板提前爆、跳弹不爆不启动、非攻顶导弹速度方向 / TOW-2B 固定向下 / HEAT 仍板法线、独立 `g.frags` 18 帧计时、板/BVVD/爆炸/破片四类 `onImpact` 慢放触发事件。
+- `tests/interpolate.test.mjs`（2 项）：`snapshotRenderState` / `buildInterpolatedGame` 的 alpha 中点插值、alpha 端点、换壳不插值、新特效出生值、不修改真实引擎对象。
 - `tests/data.test.mjs` 更新为校验：40 种动能弹 `frag_range_m=5`；14 发带装药穿甲弹 `aphe_delay_m=1`、`boom_pen=round(2.1+21×fill,0.1)`。
 - `tests/parity.test.mjs`：`oracle · hit_plate（20 个场景）` 以 `skip` 理由保留；其余单点 oracle 运行。
 - `tests/gameplay-parity.test.mjs`：只跑 `range_HE_*` 两个未受影响的 HE 场景；旧 10 个场景以 `skip` 理由保留。
-- `scripts/e2e.mjs`：新增 `document.documentElement.dataset.bvvdSprite === "ready"` 与 APHE 详情面板 `爆炸穿深: 3.5 mm`、`穿板延时: 1 m`、`穿甲破片: 45° · 射程 5 m` 断言；31 项检查仍全过。
+- `scripts/e2e.mjs`：新增 `document.documentElement.dataset.bvvdSprite === "ready"` 与 APHE 详情面板 `爆炸穿深: 3.5 mm`、`穿板延时: 5 m`、`穿甲破片: 60° · 射程 5 m` 断言；31 项检查仍全过。场景 A 首发在 60° 破片 + 5m APHE 延时 + 半径×2 下击杀目标数由 1 变为 2（期望已按引擎离线结果更新）。
+- 命中慢放（2026-12-19 追加）：主循环命中后 `scale=0.35` 持续 900ms（末 220ms 回弹）、160ms 冷却；点击后 E2E 场景 A 断言 `getSlowMo().active`、`scale<1`、`triggerCount>=1`，31 项检查仍全过；引擎新增 `onImpact` 钩子与 1 项单测。
+- 慢放平滑（2026-12-19 追加）：`src/interpolate.js` 在相邻 60Hz 逻辑步间做纯渲染插值（shell/plate/pig/特效 age/parts/floats），主循环始终把 `accumulator/STEP_MS` 的代理 game 交给 renderer；E2E 增加 `interpolating === true` 断言；修复 0.35× 慢放只有 ~21 逻辑步/秒的卡顿。单元测试 +2。
 - E2E 截图 `01…20` 中 `03-play.png` / `01-menu.png` 已人工确认显示原仓库 BVVD 贴图；`04-info-panel.png` 已确认显示新装药穿深/延时/破片行。
 
 完整规则、公式、阈值与实现位置见 [realism-rules.md](realism-rules.md)。

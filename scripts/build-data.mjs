@@ -8,9 +8,9 @@ import {
   PX_PER_M, SLOWMO, FPS, G_REAL, SPEED_K, G_MULT, GUIDE_TURN, GUIDE_ACC,
   GUIDE_MAXSP, GUIDE_LIFE, JET_T, JET_GROW, JET_SEQ_GAP, JET_RAYS, BOOM_T,
   MAX_DRAG, POWER_BASE, BLAST_MAX_M, BLAST_FILL_K, BLAST_MIN_M, NUM_SHOTS,
-  KINETIC_TYPES, FRAG_ANGLE_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
+  KINETIC_TYPES, FRAG_ANGLE_DEG, FRAG_ANGLE_APCR_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
   FRAG_RANGE_DEFAULT_M, APHE_DELAY_DEFAULT_M, APHE_BOOM_PEN_BASE,
-  APHE_BOOM_PEN_FILL_K, FRAG_T,
+  APHE_BOOM_PEN_FILL_K, APHE_BLAST_MULT, FRAG_T,
 } from "../src/constants.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -97,9 +97,11 @@ function buildShells() {
     const isAphe = isKinetic && d.fill !== null && d.fill > 0;
     d.kinetic = isKinetic;
     d.frag_range_m = isKinetic ? FRAG_RANGE_DEFAULT_M : null;
+    d.frag_angle_deg = isKinetic ? (typ === "APCR" ? FRAG_ANGLE_APCR_DEG : FRAG_ANGLE_DEG) : null;
     d.aphe_delay_m = isAphe ? APHE_DELAY_DEFAULT_M : null;
     if (isAphe) {
       d.boom_pen = Math.round((APHE_BOOM_PEN_BASE + APHE_BOOM_PEN_FILL_K * d.fill) * 10) / 10;
+      d.blast *= APHE_BLAST_MULT;
     }
     d.color = shellColorByType[typ] || [200, 200, 200];
     d.trait = `特性: ${trait}`;
@@ -148,13 +150,13 @@ const meta = {
   runtime_constants: {
     G_REAL, PX_PER_M, G_MULT, GUIDE_TURN, GUIDE_ACC, GUIDE_MAXSP, GUIDE_LIFE,
     JET_T, JET_GROW, JET_SEQ_GAP, JET_RAYS, BOOM_T, NUM_SHOTS,
-    FRAG_ANGLE_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
+    FRAG_ANGLE_DEG, FRAG_ANGLE_APCR_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
     FRAG_RANGE_DEFAULT_M, APHE_DELAY_DEFAULT_M, APHE_BOOM_PEN_BASE,
-    APHE_BOOM_PEN_FILL_K, FRAG_T,
+    APHE_BOOM_PEN_FILL_K, APHE_BLAST_MULT, FRAG_T,
   },
   gameplay_overrides: {
-    kinetic_fragment_fan: "all KINETIC_TYPES, every normal plate penetration, 45deg/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
-    aphe: "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), delay from first penetration in meters (aphe_delay_m), 360deg explosion",
+    kinetic_fragment_fan: "all KINETIC_TYPES, every normal plate penetration, per-shell frag_angle_deg (60deg; APCR stays 45deg)/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
+    aphe: "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), blast*2, delay from first penetration in meters (aphe_delay_m=5), 360deg explosion",
     missile_direction: "non-top-attack missiles use velocity direction for plate detonation; TOW-2B unchanged",
   },
 };
