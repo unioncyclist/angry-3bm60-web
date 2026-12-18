@@ -142,6 +142,8 @@ async function scenarioDefault(browser) {
   assert.equal(await page.locator('[data-testid="menu-start"]').isVisible(), true);
   assert.equal(await page.locator('[data-testid="menu-editor"]').isVisible(), true);
   assert.equal(await page.evaluate(() => document.querySelector("#stage-world").dataset.renderer), "ready", "真实渲染器应已载入");
+  await page.waitForFunction(() => document.documentElement.dataset.bvvdSprite === "ready", null, { timeout: 4000 });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.bvvdSprite), "ready", "BVVD 原图应从 assets/bvvd.png 加载成功");
   assert.ok(await byTestId(page, "menu-start").innerText());
   await shot(page, "01-menu.png");
   passed.push("初始加载：真实渲染器就绪，无 console/page 错误");
@@ -193,6 +195,9 @@ async function scenarioDefault(browser) {
   assert.match(infoText, /初速/);
   assert.match(infoText, /装药/);
   assert.match(infoText, /转正角/);
+  assert.match(infoText, /爆炸穿深:\s*3\.5 mm/, "APHE 爆炸穿深应显示装药公式值 3.5mm");
+  assert.match(infoText, /穿板延时:\s*1 m/, "APHE 详情应显示新米制延时");
+  assert.match(infoText, /穿甲破片:\s*45° · 射程 5 m/, "动能弹详情应显示破片参数");
   await shot(page, "04-info-panel.png");
   await clickLogical(page, 60, 260); // 点面板外关闭
   await page.waitForFunction(() => window.__app.getGame()?.infoOpen === false);

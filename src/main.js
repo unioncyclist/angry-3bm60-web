@@ -458,11 +458,14 @@ function buildInfoPanel(def) {
   const fm = def.fuze_mm;
   const rico = def.rico;
   const hasPen = def.pen !== null && def.pen !== undefined;
-  const hasJet = def.jet_pen !== null && def.jet_pen !== undefined;
+  const isAphe = engine.isApheShell(def);
+  const isKinetic = engine.isKineticShell(def);
+  const boomPen = Number(def.boom_pen) || 0;
+  const hasJet = boomPen > 0 && ba !== null && ba !== undefined;
   const lines = [];
   lines.push(`<p class="info-line"><span class="k">种类:</span> <b class="v">${esc(def.typ)}</b><span aria-hidden="true">　　</span><span class="k">初速:</span> <b class="v">${esc(def.v0)}</b></p>`);
   if (hasPen) lines.push(`<p class="info-line info-line--pen"><span class="k">动能穿深:</span> <b class="v">${gfmt(def.pen)} mm</b></p>`);
-  if (hasJet) lines.push(`<p class="info-line info-line--pen"><span class="k">爆炸穿深:</span> <b class="v">${gfmt(def.jet_pen)} mm</b></p>`);
+  if (hasJet) lines.push(`<p class="info-line info-line--pen"><span class="k">爆炸穿深:</span> <b class="v">${gfmt(boomPen)} mm</b></p>`);
   lines.push(`<p class="info-line"><span class="k">装药:</span> <b class="v">${def.fill ? `${gfmt(def.fill)} kg` : "无"}</b></p>`);
   if (def.mass) lines.push(`<p class="info-line"><span class="k">弹头质量:</span> <b class="v">${gfmt(def.mass)} kg</b></p>`);
   lines.push(rico !== null && rico !== undefined
@@ -470,10 +473,15 @@ function buildInfoPanel(def) {
     : `<p class="info-line info-line--rico"><span class="k">跳弹:</span> <b class="v">无</b></p>`);
   const norm = Number(def.normalize) || 0;
   lines.push(`<p class="info-line info-line--norm"><span class="k">转正角:</span> <b class="v">${norm >= 0 ? "+" : ""}${gfmt(norm)}°</b></p>`);
-  if (fm !== null && fm !== undefined) {
+  if (isAphe) {
+    lines.push(`<p class="info-line info-line--fuse"><span class="k">穿板延时:</span> <b class="v">${gfmt(def.aphe_delay_m ?? 1)} m</b></p>`);
+  } else if (fm !== null && fm !== undefined) {
     lines.push(fm > 0
       ? `<p class="info-line info-line--fuse"><span class="k">引信灵敏度:</span> <b class="v">${gfmt(fm)} mm</b></p>`
       : `<p class="info-line info-line--fuse"><span class="k">引信:</span> <b class="v">瞬发</b></p>`);
+  }
+  if (isKinetic) {
+    lines.push(`<p class="info-line info-line--frag"><span class="k">穿甲破片:</span> <b class="v">45° · 射程 ${gfmt(def.frag_range_m ?? 5)} m · 穿深≤30 mm</b></p>`);
   }
   if (def.blast) {
     let bt = `爆炸半径: ${gfmt(def.blast / PX_PER_M)} m`;
@@ -485,7 +493,7 @@ function buildInfoPanel(def) {
   if (def.guided) badges.push('<span class="badge badge-warm">制导</span>');
   if (def.top_attack) badges.push('<span class="badge badge-warm">攻顶</span>');
   if (hasPen) badges.push(`<span class="badge badge-soft">动能 ${gfmt(def.pen)} mm</span>`);
-  if (hasJet) badges.push(`<span class="badge badge-soft">爆炸 ${gfmt(def.jet_pen)} mm</span>`);
+  if (hasJet) badges.push(`<span class="badge badge-soft">爆炸 ${gfmt(boomPen)} mm</span>`);
 
   els.infoPanel.innerHTML =
     `<div class="info-top">` +
@@ -1031,7 +1039,8 @@ function showHoverCardFor(idx) {
   let html = `<p class="hc-title">${esc(def.name)}<span>(${esc(def.typ)})</span></p>`;
   html += `<p>初速: ${esc(def.v0)}${def.fill ? ` · 装药: ${gfmt(def.fill)}kg` : ""}</p>`;
   if (def.pen !== null && def.pen !== undefined) html += `<p>动能穿深: ${gfmt(def.pen)}mm</p>`;
-  if (def.jet_pen !== null && def.jet_pen !== undefined) html += `<p>爆炸穿深: ${gfmt(def.jet_pen)}mm</p>`;
+  if (def.boom_pen !== null && def.boom_pen !== undefined && def.boom_pen > 0) html += `<p>爆炸穿深: ${gfmt(def.boom_pen)}mm</p>`;
+  if (engine.isApheShell(def)) html += `<p>穿板延时: ${gfmt(def.aphe_delay_m ?? 1)}m</p>`;
   if (def.blast) html += `<p>爆炸半径: ${gfmt(def.blast / PX_PER_M)}m</p>`;
   if (traitFirst) html += `<p class="hc-trait">${esc(traitFirst)}</p>`;
   els.ammoHoverCard.innerHTML = html;

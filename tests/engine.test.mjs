@@ -224,8 +224,8 @@ test("hitPlate：未穿弹体消失并飘字；跳弹不扣弹体且速度按公
   near(sh2.vy, -1.5 * 0.25, 1e-9);
 });
 
-test("hitPlate：薄板穿过不吃引信；瞬发引信撞击即爆并销毁附近目标", () => {
-  // M62 (APCBC, fuze 14, pen 146): 穿过等效 9mm 的薄板后 fuz=5，不爆炸
+test("hitPlate：APHE 穿薄板启动米制延时并出破片；瞬发 HE 撞击即爆并销毁附近目标", () => {
+  // M62（带装药 APCBC, fill 0.065）不再用旧 fuz；穿薄板后启动计时、出 45° 破片扇，不立刻爆。
   const thin = new Plate({ cx: 300, cy: 300, ln: 100, t: 10, ang: -90, arn: "铸造" }, armors);
   const g = blankGame({ plates: [thin], pigs: [] });
   const sh = new Shell(shell("M62 shell"));
@@ -234,7 +234,14 @@ test("hitPlate：薄板穿过不吃引信；瞬发引信撞击即爆并销毁附
   const res = hitPlate(g, sh, thin, [250, 300], [350, 300]);
   assert.equal(res, false);
   assert.equal(sh.state, "fly");
-  near(sh.fuz, 4);
+  assert.equal(sh.fuz, null);
+  assert.equal(sh.apheTimerActive, true);
+  near(sh.penTravel, 0);
+  assert.equal(g.frags.length, 1);
+  assert.equal(g.jets.length, 0);
+  assert.equal(g.frags[0][3], 45);
+  assert.equal(g.frags[0][7].length, 36);
+  assert.equal(g.frags[0][2], 150);
   assert.equal(g.floats.some((f) => f[0] === "未穿!"), false);
   // 瞬发 HE 榴弹直击板：爆炸穿深 63.1 > 板爆炸等效 10*0.9，同时炸死板后目标
   const wall = new Plate({ cx: 400, cy: 300, ln: 100, t: 100, ang: -90, arn: "轧压均质" }, armors);

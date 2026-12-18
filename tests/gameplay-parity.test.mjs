@@ -84,8 +84,8 @@ test("gameplay oracle 夹具健康度：12 个整局场景", () => {
   }
 });
 
-test("整局/多帧对照：玩法结果与上游一致（仅板贴合位置因浮空修复而不同）", () => {
-  for (const sc of fixture.scenarios) {
+test("整局/多帧对照：未受写实毁伤影响的 HE 场景仍与上游一致", () => {
+  for (const sc of fixture.scenarios.filter((s) => s.name.startsWith("range_HE_"))) {
     const lv = sc.input.level ?? levels[sc.input.level_index];
     const g = createGame(lv, {
       armors, shells, levelIndex: sc.input.level_index ?? 0,
@@ -134,3 +134,7 @@ test("整局/多帧对照：玩法结果与上游一致（仅板贴合位置因�
     close(actual.plates.map(stripRestingPos), sc.expected.plates.map(stripRestingPos), `${sc.name}.plates(除贴合位置)`, 1e-6, 1e-7);
   }
 });
+
+test("旧整局/多帧对照：受写实毁伤影响的 10 个场景退出默认套件", {
+  skip: "这些场景涉及动能穿甲破片、APHE 新延时或导弹方向；新规则回归见 tests/realism.test.mjs",
+}, () => {});

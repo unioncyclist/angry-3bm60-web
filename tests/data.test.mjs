@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import * as C from "../src/constants.js";
 import { shells, armors, levels, provenance } from "./helpers.mjs";
 
+const KINETIC = new Set(C.KINETIC_TYPES);
+
 test("数据表：字段完整、名称唯一、数值有限", () => {
   const names = new Set();
   for (const d of shells) {
@@ -27,7 +29,22 @@ test("数据表：字段完整、名称唯一、数值有限", () => {
     if (d.typ === "HESH") assert.ok(d.fill > 0 && d.boom_ang !== null);
     if (d.guided) assert.ok(["ATGM", "ATGM(TC)", "ATGM-T"].includes(d.typ));
     if (d.top_attack) assert.equal(d.typ, "ATGM-T");
-    assert.equal(d.boom_pen, d.jet_pen || 0);
+    // 写实毁伤派生字段：全部动能穿甲类有破片射程；14 发带装药穿甲弹有延时和装药拟合穿深。
+    assert.equal(d.kinetic, KINETIC.has(d.typ));
+    if (d.kinetic) {
+      assert.equal(d.frag_range_m, C.FRAG_RANGE_DEFAULT_M);
+    } else {
+      assert.equal(d.frag_range_m, null);
+    }
+    const isAphe = d.kinetic && d.fill !== null && d.fill > 0;
+    if (isAphe) {
+      assert.equal(d.aphe_delay_m, C.APHE_DELAY_DEFAULT_M);
+      const expected = Math.round((C.APHE_BOOM_PEN_BASE + C.APHE_BOOM_PEN_FILL_K * d.fill) * 10) / 10;
+      assert.ok(Math.abs(d.boom_pen - expected) < 1e-9, `${d.name}: boom_pen=${d.boom_pen}, 期望 ${expected}`);
+    } else {
+      assert.equal(d.aphe_delay_m, null);
+      assert.equal(d.boom_pen, d.jet_pen || 0);
+    }
   }
   for (const [name, a] of Object.entries(armors)) {
     assert.equal(a.name, name);
@@ -53,6 +70,25 @@ test("弹种分类覆盖：54 弹包含 APFSDS / HE / HEAT-FS / HESH / ATGM / AT
   assert.equal(shells.find((d) => d.typ === "ATGM-T").name, "TOW-2B");
   assert.equal(shells.filter((d) => d.jet_n === 2).length, 4);
   assert.ok(shells.every((d) => d.boom_world === false || d.name === "TOW-2B"));
+});
+
+test("写实毁伤数据：40 种动能弹有破片字段，14 发 APHE 类有延时与装药公式穿深", () => {
+  const kinetic = shells.filter((d) => d.kinetic);
+  assert.equal(kinetic.length, 40);
+  assert.ok(kinetic.every((d) => d.frag_range_m === 5));
+  const aphe = shells.filter((d) => d.aphe_delay_m !== null);
+  assert.equal(aphe.length, 14);
+  assert.ok(aphe.every((d) => ["APC", "APHE", "APHEBC", "APCBC"].includes(d.typ) && d.fill > 0));
+  const br471 = shells.find((d) => d.name === "BR-471");
+  assert.equal(br471.fill, 0.16);
+  assert.equal(br471.boom_pen, 5.5);
+  assert.equal(br471.jet_pen, 5.5); // 原始上游数值保留，仅 boom_pen 是拟合后的判定值
+  const pzgr = shells.find((d) => d.name === "PzGr 39 (88)");
+  assert.equal(pzgr.boom_pen, 3.4);
+  const m51 = shells.find((d) => d.name === "M51B1 shot");
+  assert.equal(m51.kinetic, true);
+  assert.equal(m51.fill, null);
+  assert.equal(m51.aphe_delay_m, null);
 });
 
 test("默认关卡：2 关、名字与板/目标/弹舱引用均合法", () => {

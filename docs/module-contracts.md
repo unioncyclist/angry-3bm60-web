@@ -2,6 +2,8 @@
 
 本文件是并行开发时的接口约定，不是用户文档。运行时**零第三方依赖**、纯静态 ESM 模块；入口 `index.html`。
 
+> 2026-12-19 追加：网页默认已启用“写实毁伤”覆盖（见 [realism-rules.md](realism-rules.md)）。下文“渲染不加载图片、禁止引用上游资源”“`boom_pen = jet_pen`”“APHE 旧引信”等为旧契约；现行契约是：仅 BVVD 使用 `assets/bvvd.png`，其余仍为占位；`shells.json` 含 `kinetic/frag_range_m/aphe_delay_m`，APHE 的 `boom_pen` 为装药拟合值；动能穿甲破片走独立 `g.frags`。
+
 ## 文件所有权
 
 | 范围 | 所有者 | 说明 |
@@ -15,7 +17,7 @@
 
 `main.js` 启动时用 `fetch('./src/data/...')` 载入：
 
-- `shells.json` → `.shells`（54 条）
+- `shells.json` → `.shells`（54 条；含网页新增 `kinetic`、`frag_range_m`、`aphe_delay_m` 派生字段）
 - `armors.json` → `.armors`（以名称为 key 的 4 种装甲）
 - `levels-default.json` → `.levels`（2 个默认关卡）
 - `provenance.json`（可选，显示来源信息）

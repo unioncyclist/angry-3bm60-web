@@ -18,7 +18,21 @@
    "JET_SEQ_GAP": 10,
    "JET_RAYS": 36,
    "BOOM_T": 22,
-   "NUM_SHOTS": 10
+   "NUM_SHOTS": 10,
+   "FRAG_ANGLE_DEG": 45,
+   "FRAG_RAYS": 36,
+   "FRAG_PEN_RATIO": 0.2,
+   "FRAG_PEN_CAP_MM": 30,
+   "FRAG_RANGE_DEFAULT_M": 5,
+   "APHE_DELAY_DEFAULT_M": 1,
+   "APHE_BOOM_PEN_BASE": 2.1,
+   "APHE_BOOM_PEN_FILL_K": 21,
+   "FRAG_T": 18
+  },
+  "gameplay_overrides": {
+   "kinetic_fragment_fan": "all KINETIC_TYPES, every normal plate penetration, 45deg/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
+   "aphe": "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), delay from first penetration in meters (aphe_delay_m), 360deg explosion",
+   "missile_direction": "non-top-attack missiles use velocity direction for plate detonation; TOW-2B unchanged"
   }
  },
  "shells": [
@@ -45,6 +59,9 @@
     0,
     360
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     255,
     220,
@@ -80,6 +97,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -118,6 +138,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -156,6 +179,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -194,6 +220,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -229,6 +258,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     200,
@@ -267,6 +299,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     255,
     150,
@@ -305,6 +340,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -343,6 +381,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     255,
     150,
@@ -375,12 +416,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 60,
-   "boom_pen": 4.9,
+   "boom_pen": 4.7,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -419,6 +463,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -454,6 +501,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -486,12 +536,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 48.2487091030687,
-   "boom_pen": 3.2,
+   "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -527,6 +580,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -562,6 +618,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     200,
@@ -600,6 +659,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     190,
     90,
@@ -635,6 +697,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     170,
     200,
@@ -673,6 +738,9 @@
     0,
     360
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     255,
     220,
@@ -708,6 +776,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -746,6 +817,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -784,6 +858,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     190,
     90,
@@ -819,6 +896,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -854,6 +934,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -889,6 +972,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     110,
@@ -924,6 +1010,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     200,
@@ -956,12 +1045,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 48.2487091030687,
-   "boom_pen": 3.2,
+   "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -997,6 +1089,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     200,
@@ -1035,6 +1130,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -1067,12 +1165,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 48.2487091030687,
-   "boom_pen": 4,
+   "boom_pen": 3.5,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -1111,6 +1212,9 @@
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     255,
     150,
@@ -1143,12 +1247,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 45,
-   "boom_pen": 2.3,
+   "boom_pen": 2.4,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     255,
     150,
@@ -1181,12 +1288,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 45,
-   "boom_pen": 3.5,
+   "boom_pen": 3.2,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     255,
     150,
@@ -1222,6 +1332,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1257,6 +1370,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     170,
     200,
@@ -1295,6 +1411,9 @@
     -90,
     90
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     255,
     200,
@@ -1330,6 +1449,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1365,6 +1487,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1400,6 +1525,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1435,6 +1563,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1470,6 +1601,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1508,6 +1642,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     190,
     90,
@@ -1543,6 +1680,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     170,
     200,
@@ -1578,6 +1718,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1613,6 +1756,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1648,6 +1794,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     120,
     220,
@@ -1683,6 +1832,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -1718,6 +1870,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -1750,12 +1905,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 48,
-   "boom_pen": 4.1,
+   "boom_pen": 3.4,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -1791,6 +1949,9 @@
    "boom_pen": 0,
    "boom_ang": null,
    "boom_world": false,
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": null,
    "color": [
     200,
     230,
@@ -1823,12 +1984,15 @@
    "guided": false,
    "top_attack": false,
    "blast": 48,
-   "boom_pen": 4.1,
+   "boom_pen": 3.4,
    "boom_world": false,
    "boom_ang": [
     0,
     360
    ],
+   "kinetic": true,
+   "frag_range_m": 5,
+   "aphe_delay_m": 1,
    "color": [
     200,
     110,
@@ -1867,6 +2031,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -1905,6 +2072,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -1943,6 +2113,9 @@
     -10,
     10
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     90,
     220,
@@ -1981,6 +2154,9 @@
     75,
     105
    ],
+   "kinetic": false,
+   "frag_range_m": null,
+   "aphe_delay_m": null,
    "color": [
     200,
     60,

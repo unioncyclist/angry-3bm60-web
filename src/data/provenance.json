@@ -17,7 +17,21 @@
     "JET_SEQ_GAP": 10,
     "JET_RAYS": 36,
     "BOOM_T": 22,
-    "NUM_SHOTS": 10
+    "NUM_SHOTS": 10,
+    "FRAG_ANGLE_DEG": 45,
+    "FRAG_RAYS": 36,
+    "FRAG_PEN_RATIO": 0.2,
+    "FRAG_PEN_CAP_MM": 30,
+    "FRAG_RANGE_DEFAULT_M": 5,
+    "APHE_DELAY_DEFAULT_M": 1,
+    "APHE_BOOM_PEN_BASE": 2.1,
+    "APHE_BOOM_PEN_FILL_K": 21,
+    "FRAG_T": 18
+  },
+  "gameplay_overrides": {
+    "kinetic_fragment_fan": "all KINETIC_TYPES, every normal plate penetration, 45deg/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
+    "aphe": "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), delay from first penetration in meters (aphe_delay_m), 360deg explosion",
+    "missile_direction": "non-top-attack missiles use velocity direction for plate detonation; TOW-2B unchanged"
   },
   "upstream_commit": "00f5e74c6b5cda157c1508a1ac5ea6a222c62a60",
   "upstream_files": {

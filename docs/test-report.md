@@ -1,20 +1,33 @@
-# 本地测试报告（Round 1）
+# 本地测试报告（Round 1–4）
 
-日期：2026-12-15（Asia/Shanghai）；含第二轮 HE 装甲抖动与第三轮浮空板热修复
+日期：2026-12-15（Asia/Shanghai）；2026-12-19 追加 Round 4“写实毁伤”覆盖与 BVVD 原图
 工作目录：`D:\tigerwebgame`  
-状态：**本地测试通过；代码已推送至 GitHub（见 §8）。**
+状态：**Round 1–4 本地测试均通过；Round 4 变更尚未提交/推送。**
+
+> Round 4 说明：网页默认已启用 [写实毁伤覆盖](realism-rules.md)（APHE 延时/装药公式、动能穿甲破片、非攻顶导弹方向、BVVD 原图）。旧的 20 个 `hit_plate` oracle 用例与 10 个受影响的整局场景现为显式跳过；下文 §3–§8 保留 Round 1–3 历史记录，其中旧的 APHE 引信/导弹法线/无破片/全 12 场景一致等表述不再代表 Round 4 默认。
 
 ## 1. 结论
 
 | 检验 | 结果 | 用时 | 说明 |
 |---|---:|---:|---|
-| `npm test`（Node 内置 runner） | **70 / 70 通过** | ~0.8s | 5 数据 + 11 几何 + 28 引擎 + 17 上游单点对照 + 2 整局对照 + 7 抖动/浮空回归 |
-| `npm run test:e2e`（真实 Chrome） | **31 / 31 项检查通过** | ~29s | 5 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败 |
-| 上游 oracle 夹具 | **126 cases** | — | 直接执行上游 `angry3bm60.py` headless 得到，文件 SHA-256 `3c465ffa…be89a0` |
-| 整局 gameplay oracle | **12 scenarios / 多发射击** | — | 上游 `handle_play` 更新块对照；胜负、弹药、每发/总帧数、目标存活/位置、弹丸终态、事件数量与扇形参数均一致；板静止位置因浮空修复有几像素差异 |
+| `npm test`（Node 内置 runner） | **82 项：80 通过，2 显式跳过** | ~0.8s | Round 4：6 数据 + 11 几何 + 28 引擎 + 10 写实毁伤 + 17 上游单点组 + 3 整局组 + 7 回归；跳过的 2 项是旧 `hit_plate` 组与旧受影响整局对照 |
+| `npm run test:e2e`（真实 Chrome） | **31 / 31 项检查通过** | ~28s | 5 个独立浏览器上下文，0 console error / pageerror / HTTP ≥400 / 请求失败；新增 BVVD `assets/bvvd.png` 加载状态与 APHE 详情新字段断言 |
+| 上游 oracle 夹具 | **126 cases（20 个 hit_plate 跳过）** | — | 未受影响的 geometry/ricochet/pierce_slow_k/shell_pen/shell_angle/shell_launch/fan_damage/plates_fall/pig_physics/level_spawn 继续与上游一致 |
+| 整局 gameplay oracle | **12 scenarios（2 个 HE 继续跑，10 跳过）** | — | 未改动规则的 `range_HE_theta_0/-15` 仍与上游一致；涉及新规则的 10 个场景按设计退出默认套件 |
 | 浏览器截图 | **20 张** | — | `artifacts/screenshots/01…20`，覆盖菜单/选关/作战/信息/帮助/编辑器/弹药/结算/移动端/攻顶/HE 稳定/浮空修复 |
 
 机器可读 E2E 摘要：`artifacts/e2e-summary.json`。
+
+### Round 4 新增与迁移测试
+
+- `tests/realism.test.mjs`（10 项）：动能/APHE 分类与默认值、`rayRectExit` 背面穿出点、45°/36/5m 破片扇、木头与 RHA 的 `effHe` 严格阈值和 `rem -= effHe`、APHE 穿板双触发、首次穿板后 1m 实际路径累计与精确起爆点、后续穿板不重置、未穿硬板提前爆、跳弹不爆不启动、非攻顶导弹速度方向 / TOW-2B 固定向下 / HEAT 仍板法线、独立 `g.frags` 18 帧计时。
+- `tests/data.test.mjs` 更新为校验：40 种动能弹 `frag_range_m=5`；14 发带装药穿甲弹 `aphe_delay_m=1`、`boom_pen=round(2.1+21×fill,0.1)`。
+- `tests/parity.test.mjs`：`oracle · hit_plate（20 个场景）` 以 `skip` 理由保留；其余单点 oracle 运行。
+- `tests/gameplay-parity.test.mjs`：只跑 `range_HE_*` 两个未受影响的 HE 场景；旧 10 个场景以 `skip` 理由保留。
+- `scripts/e2e.mjs`：新增 `document.documentElement.dataset.bvvdSprite === "ready"` 与 APHE 详情面板 `爆炸穿深: 3.5 mm`、`穿板延时: 1 m`、`穿甲破片: 45° · 射程 5 m` 断言；31 项检查仍全过。
+- E2E 截图 `01…20` 中 `03-play.png` / `01-menu.png` 已人工确认显示原仓库 BVVD 贴图；`04-info-panel.png` 已确认显示新装药穿深/延时/破片行。
+
+完整规则、公式、阈值与实现位置见 [realism-rules.md](realism-rules.md)。
 
 ## 2. 环境
 

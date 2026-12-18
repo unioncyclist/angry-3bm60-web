@@ -22,7 +22,7 @@ export const shell = (name) => {
 /** 独立的测试用游戏 g（不自动生成关卡）。 */
 export function blankGame(overrides = {}) {
   return {
-    plates: [], pigs: [], ammo: {}, booms: [], floats: [], jets: [], parts: [],
+    plates: [], pigs: [], ammo: {}, booms: [], floats: [], jets: [], frags: [], parts: [],
     hooks: {}, ground: 525, mouse: [900, 300], ...overrides,
   };
 }

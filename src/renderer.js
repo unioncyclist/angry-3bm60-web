@@ -4,7 +4,7 @@
 //  - 只读 view / game / level，不修改任何状态，也不推进特效计时（由 engine.stepEffects 负责）。
 //  - 模块求值时不访问 document；静态背景层在首次 renderScene 时按 mode 懒生成并缓存。
 //  - 不画 HUD / 弹药栏 / 信息面板 / 结果层 / BGM（DOM 覆盖层负责）。
-//  - 不加载图片、字体或任何外部资源；中文一律使用系统字体栈。
+//  - 不联网加载资源；只异步加载本地 BVVD 原图（assets/bvvd.png），中文使用系统字体栈。
 //
 // play 模式绘制顺序（与 upstream handle_play 一致）：
 //   背景/地面/弹弓 → 瞄准预测点(仅 aim，60 步) → 拉弓带+弹丸(ready/aim)
@@ -13,7 +13,7 @@
 
 import {
   W, H, GROUND, ANCHOR, GRAVITY, POWER_BASE,
-  JET_T, JET_GROW, JET_RAYS, BOOM_T, MM2PX,
+  JET_T, JET_GROW, JET_RAYS, BOOM_T, MM2PX, FRAG_T,
 } from "./constants.js";
 import { Plate } from "./engine.js";
 import { drawShellSprite } from "./icons.js";
@@ -254,6 +254,40 @@ function paintStatic(ctx, mode) {
 /** 仅供测试 / 主题切换：清空静态背景缓存。 */
 export function __clearRendererCache() {
   LAYER_CACHE.clear();
+}
+
+/* ============================ BVVD 原图（异步加载） ============================ */
+// 上游 pic/bvvd.png，MIT；放在随站发布的 assets/ 下。原仓库按正方形边长 int(r×2.2)
+// 居中绘制。加载完成前继续用旧占位靶标，完成后清掉静态背景缓存让菜单/选关也换图。
+let bvvdSprite = null;
+let bvvdSpriteState = "idle";
+
+function getBvvdSprite() {
+  if (bvvdSpriteState === "idle") {
+    if (typeof Image === "undefined") {
+      bvvdSpriteState = "unavailable";
+      return null;
+    }
+    bvvdSpriteState = "loading";
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      bvvdSprite = img;
+      bvvdSpriteState = "ready";
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.dataset.bvvdSprite = "ready";
+      }
+      LAYER_CACHE.clear();
+    };
+    img.onerror = () => {
+      bvvdSpriteState = "failed";
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.dataset.bvvdSprite = "failed";
+      }
+    };
+    img.src = new URL("../assets/bvvd.png", import.meta.url).href;
+  }
+  return bvvdSpriteState === "ready" ? bvvdSprite : null;
 }
 
 /* ============================ 背景元素 ============================ */
@@ -1860,13 +1894,35 @@ function drawPlate(ctx, pl, opts = {}) {
   }
 }
 
-/* ============================ BVVD 占位靶标 ============================ */
+/* ============================ BVVD：原仓库贴图 + 占位回退 ============================ */
 
 /**
- * 本作原创的圆形 BVVD 靶标（墨盔 + 八字胡 + 橙靶环 + BVVD 铭牌）。
- * 外轮廓圆 = 判定圆 (x, y, r)，让碰撞半径一眼可读；轻微呼吸/摆动只为生动。
+ * 优先画原仓库 bvvd.png：按上游 int(r×2.2) 的正方形居中，不再叠加靶环、
+ * 呼吸或摆动；作战、编辑器、菜单/选关预览全部走这一条路径。
+ * 图片仍在加载或加载失败时回退到旧的占位靶标。
  */
 function drawPig(ctx, x, y, r, opts = {}) {
+  const R = Math.max(4, num(r, 18));
+  const img = getBvvdSprite();
+  if (img && img.complete && img.naturalWidth > 0) {
+    const s = Math.max(2, Math.trunc(R * 2.2));
+    const px = num(x);
+    const py = num(y);
+    const muted = opts.muted == null ? 1 : opts.muted;
+    ctx.save();
+    ctx.globalAlpha *= muted;
+    ctx.drawImage(img, px - s / 2, py - s / 2, s, s);
+    ctx.restore();
+    return;
+  }
+  drawPigPlaceholder(ctx, x, y, r, opts);
+}
+
+/**
+ * 本作原有占位靶标（墨盔 + 八字胡 + 橙靶环 + BVVD 铭牌），仅在原图加载前/失败时使用。
+ * 外轮廓圆 = 判定圆 (x, y, r)，轻微呼吸/摆动只为生动。
+ */
+function drawPigPlaceholder(ctx, x, y, r, opts = {}) {
   const R = Math.max(4, num(r, 18));
   const time = num(opts.time);
   const seed = num(opts.seed);
@@ -2119,6 +2175,58 @@ function drawJet(ctx, jt) {
   ctx.fillStyle = rg;
   ctx.beginPath();
   ctx.arc(x0, y0, fr * 2.4, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** 穿甲破片扇：与橙色热射流区分，用短促的细亮线与尖端碎片；按 reaches 截断。 */
+function drawFrag(ctx, ft) {
+  if (!Array.isArray(ft) || ft.length < 8) return;
+  const t = num(ft[6]);
+  if (!(t >= 0) || t > FRAG_T) return;
+  const x0 = num(ft[0]);
+  const y0 = num(ft[1]);
+  const span = num(ft[3]) * DEG;
+  const col = colorTriple(ft[4], [255, 224, 160]);
+  const a0 = num(ft[5]);
+  const reaches = Array.isArray(ft[7]) ? ft[7] : [];
+  const k = Math.min(1, t / FRAG_T);
+  const fade = Math.pow(1 - k, 0.65);
+  if (!(fade > 0.01)) return;
+  const grow = 0.55 + 0.45 * Math.min(1, t / 5);
+  ctx.save();
+  ctx.lineCap = "round";
+  for (let i = 0; i < JET_RAYS; i += 1) {
+    const len = Math.max(0, num(reaches[i], 0)) * grow;
+    if (len < 2) continue;
+    const aa = a0 + (span * (i + 0.5)) / JET_RAYS;
+    const dx = Math.cos(aa);
+    const dy = Math.sin(aa);
+    const sx = x0 + dx * Math.min(5, len * 0.12);
+    const sy = y0 + dy * Math.min(5, len * 0.12);
+    const ex = x0 + dx * len;
+    const ey = y0 + dy * len;
+    ctx.strokeStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${(0.82 * fade).toFixed(3)})`;
+    ctx.lineWidth = 1.0 + 0.75 * fade;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    // 线尖的碎片亮点，让每条射线的截断位置可见
+    ctx.fillStyle = `rgba(255, 248, 226, ${(0.9 * fade).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 1.0 + 0.8 * fade, 0, TAU);
+    ctx.fill();
+  }
+  // 背面穿出点的短促闪光
+  const fr = 3 + 5 * (1 - k);
+  const rg = ctx.createRadialGradient(x0, y0, 0, x0, y0, fr);
+  rg.addColorStop(0, `rgba(255, 250, 234, ${(0.9 * fade).toFixed(3)})`);
+  rg.addColorStop(0.45, `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${(0.45 * fade).toFixed(3)})`);
+  rg.addColorStop(1, `rgba(${col[0]}, ${col[1]}, ${col[2]}, 0)`);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(x0, y0, fr, 0, TAU);
   ctx.fill();
   ctx.restore();
 }
@@ -2459,6 +2567,10 @@ function drawPlay(ctx, view) {
   // 8) 射流扇形
   if (Array.isArray(g.jets)) {
     for (const jt of g.jets) drawJet(ctx, jt);
+  }
+  // 8b) 动能弹穿甲破片扇（独立特效，和热射流分开画）
+  if (Array.isArray(g.frags)) {
+    for (const ft of g.frags) drawFrag(ctx, ft);
   }
   // 9) 爆炸
   if (Array.isArray(g.booms)) {

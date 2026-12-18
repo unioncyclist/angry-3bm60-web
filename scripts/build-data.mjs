@@ -8,6 +8,9 @@ import {
   PX_PER_M, SLOWMO, FPS, G_REAL, SPEED_K, G_MULT, GUIDE_TURN, GUIDE_ACC,
   GUIDE_MAXSP, GUIDE_LIFE, JET_T, JET_GROW, JET_SEQ_GAP, JET_RAYS, BOOM_T,
   MAX_DRAG, POWER_BASE, BLAST_MAX_M, BLAST_FILL_K, BLAST_MIN_M, NUM_SHOTS,
+  KINETIC_TYPES, FRAG_ANGLE_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
+  FRAG_RANGE_DEFAULT_M, APHE_DELAY_DEFAULT_M, APHE_BOOM_PEN_BASE,
+  APHE_BOOM_PEN_FILL_K, FRAG_T,
 } from "../src/constants.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,6 +91,16 @@ function buildShells() {
       d.boom_ang = null;
       d.boom_world = false;
     }
+    // 网页版写实毁伤派生字段（不改上游 CSV）：
+    // 全部动能穿甲类每次穿板产生破片；带装药的穿甲弹穿板后按米制延时引爆。
+    const isKinetic = KINETIC_TYPES.includes(typ);
+    const isAphe = isKinetic && d.fill !== null && d.fill > 0;
+    d.kinetic = isKinetic;
+    d.frag_range_m = isKinetic ? FRAG_RANGE_DEFAULT_M : null;
+    d.aphe_delay_m = isAphe ? APHE_DELAY_DEFAULT_M : null;
+    if (isAphe) {
+      d.boom_pen = Math.round((APHE_BOOM_PEN_BASE + APHE_BOOM_PEN_FILL_K * d.fill) * 10) / 10;
+    }
     d.color = shellColorByType[typ] || [200, 200, 200];
     d.trait = `特性: ${trait}`;
     d.trait_raw = trait;
@@ -135,6 +148,14 @@ const meta = {
   runtime_constants: {
     G_REAL, PX_PER_M, G_MULT, GUIDE_TURN, GUIDE_ACC, GUIDE_MAXSP, GUIDE_LIFE,
     JET_T, JET_GROW, JET_SEQ_GAP, JET_RAYS, BOOM_T, NUM_SHOTS,
+    FRAG_ANGLE_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
+    FRAG_RANGE_DEFAULT_M, APHE_DELAY_DEFAULT_M, APHE_BOOM_PEN_BASE,
+    APHE_BOOM_PEN_FILL_K, FRAG_T,
+  },
+  gameplay_overrides: {
+    kinetic_fragment_fan: "all KINETIC_TYPES, every normal plate penetration, 45deg/36 rays, effKe*0.2 cap 30mm, -effHe per destroyed plate, range from frag_range_m",
+    aphe: "14 filled kinetic shells: boom_pen=round(2.1+21*fill,0.1), delay from first penetration in meters (aphe_delay_m), 360deg explosion",
+    missile_direction: "non-top-attack missiles use velocity direction for plate detonation; TOW-2B unchanged",
   },
 };
 

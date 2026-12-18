@@ -98,6 +98,37 @@ export function segRectHit(p0, p1, cx, cy, ln, ang, w, slack = 0) {
   return { point: [wx, wy], normal: [wnx, wny] };
 }
 
+/**
+ * 射线从板体外部沿 (dx,dy) 穿入后，与旋转矩形**实际**背面的穿出点。
+ * 只用于穿板后的破片起点；与 segRectHit 的 slack 扩大命中区无关。
+ * 返回世界坐标 [x,y]，射线不穿过矩形时返回 null。
+ */
+export function rayRectExit(px, py, dx, dy, cx, cy, ln, ang, w) {
+  const a = (ang * Math.PI) / 180;
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const ox = (px - cx) * ca + (py - cy) * sa;
+  const oy = -(px - cx) * sa + (py - cy) * ca;
+  const lx = dx * ca + dy * sa;
+  const ly = -dx * sa + dy * ca;
+  let tExit = Infinity;
+  for (const [o, d, half] of [
+    [ox, lx, ln / 2],
+    [oy, ly, w / 2],
+  ]) {
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(o) > half) return null;
+      continue;
+    }
+    let t1 = (-half - o) / d;
+    let t2 = (half - o) / d;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tExit = Math.min(tExit, t2);
+  }
+  if (!Number.isFinite(tExit) || tExit <= 0) return null;
+  return [px + dx * tExit, py + dy * tExit];
+}
+
 /** 跳弹速度更新（返回新速度，不修改传入对象；引擎内会写回 sh.vx/vy） */
 export function ricochetVelocity(vx, vy, nx, ny) {
   const dot = vx * nx + vy * ny;

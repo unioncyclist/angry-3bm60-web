@@ -2,7 +2,7 @@
 
 > 把炮弹装进弹弓，对准 BVVD——用 900×600 的静态网页，复刻上游 [Neo-tang283/Angry-3bm60](https://github.com/Neo-tang283/Angry-3bm60) 的弹弓弹甲物理沙盒。
 
-这是面向 **GitHub Pages（纯静态、零运行时依赖）** 的浏览器移植：保留弹种数据、装甲规则、爆炸/射流判定、板与目标的物理、制导/攻顶和关卡编辑器；**美术与音频目前是占位实现**，后续轮次再替换。代码已推送至 <https://github.com/unioncyclist/angry-3bm60-web>（`main` 跟踪 `origin/main`）；GitHub Pages 已上线：<https://unioncyclist.github.io/angry-3bm60-web/>。
+这是面向 **GitHub Pages（纯静态、零运行时依赖）** 的浏览器移植：保留弹种数据、装甲规则、爆炸/射流判定、板与目标的物理、制导/攻顶和关卡编辑器；**美术与音频大部分仍是占位实现**（仅 BVVD 已换用上游原图 `assets/bvvd.png`），后续轮次再替换。自 2026-12-19 起，网页默认还启用了 [写实毁伤覆盖](docs/realism-rules.md)，部分弹种判定有意偏离上游。代码已推送至 <https://github.com/unioncyclist/angry-3bm60-web>（`main` 跟踪 `origin/main`）；GitHub Pages 已上线：<https://unioncyclist.github.io/angry-3bm60-web/>。
 
 ![状态](https://img.shields.io/badge/build-static%20ESM-1f4d5c) ![测试](https://img.shields.io/badge/tests-unit%20%2B%20oracle%20%2B%20e2e-e67814)
 
@@ -26,10 +26,11 @@ python -m http.server 4173
 
 - **作战**：主菜单 → 选关 → 拖拽弹弓瞄准 → 松开发射；弹药显示在底栏，可点击、滚轮或数字键 1–9 换弹；右上角大图标打开完整弹种参数卡。
 - **物理与弹道**：固定 60Hz 步进、真实初速/质量换算、距离穿深衰减、重力与质量弹道系数、60 步瞄准预览。
-- **装甲与引信**：轧压均质 RHA、铸造、木头、爆反 ERA；倍率厚度、等效/爆炸等效区分、引信灵敏度、薄板穿而不炸、瞬发引信、HESH 糊板即爆、有限受击次数。
+- **装甲与引信**：轧压均质 RHA、铸造、木头、爆反 ERA；倍率厚度、等效/爆炸等效区分、有限受击次数。HE/HEAT 保留上游瞬发；HESH 糊板即爆；**网页默认 APHE 不再用旧 `fuze_mm`**，改为穿板后累计实际路径，走满 1m（默认，按弹种数据）自动 360° 起爆；撞上穿不透且未跳弹的板会提前爆（详见 [写实毁伤规则](docs/realism-rules.md)）。
 - **穿深与跳弹**：动能穿深扣减、贯穿减速曲线、板/BVVD 两套强制跳弹角、BVVD 软组织消耗穿深并续飞。
-- **爆炸**：36 条扇形采样射线、逐层 `(剩余穿深-爆炸等效)/2`、严格 `rem > eff`、同股冻结/股间顺序生效、全圆补判与板遮挡、HE 隔板保护、射流可视化按 `reaches` 截断。
-- **高级弹种**：串联/三连 `jet_n`、HEAT 窄扇、HESH 半圆、制导 ATGM 的鼠标指向前半球转向/加速/极速/寿命自毁、TOW-2B 飞行中点击攻顶（`*75-105` 向下扇）。
+- **爆炸**：HE/HEAT/导弹仍是 36 条扇形采样射线、逐层 `(剩余穿深-爆炸等效)/2`、严格 `rem > eff`、同股冻结/股间顺序生效、全圆补判与板遮挡、HE 隔板保护、射流可视化按 `reaches` 截断。**动能穿甲破片**是独立 `g.frags` 机制：45°/固定 36 条、每弹独立射程（默认 5m=150px）、每条破片穿深 `min(被穿板 effKe×0.2,30mm)` 不衰减、`rem > effHe` 整块毁板并 `rem -= effHe` 继续，不套逐层减半，只从板背面真实穿出点沿速度方向喷出。
+- **APHE 双触发**：14 种带装药的 APC/APHE/APHEBC/APCBC 每次穿板立即出穿甲破片扇，走满 1m 后再来一次 360° 全圆爆炸；爆炸穿深改为装药拟合 `round(2.1+21×fill,0.1) mm`，半径继续用上游 `fill` 立方根公式。旧 `hit_plate` oracle 与 10 个旧整局场景已按设计退出默认套件。
+- **高级弹种**：串联/三连 `jet_n`、HEAT 窄扇、HESH 半圆、制导 ATGM 的鼠标指向前半球转向/加速/极速/寿命自毁、TOW-2B 飞行中点击攻顶（`*75-105` 向下扇）。**非攻顶导弹命中装甲板不再偏转**，−10°～+10° 扇形中轴取起爆瞬间速度方向（爆反/BVVD/地面本来就是速度方向）；TOW-2B 的 `*75-105` 世界向下扇不变。
 - **板/目标物理**：装甲板无支撑下坠与板间支撑、爆炸炸毁与视觉残留、BVVD 坠落、着地/砸落超速死亡、互砸、库仑摩擦、爆反宿主吸附跟随与宿主死亡连带消失。
 - **弹药与关卡生命周期**：`bay` 是唯一弹药来源（重复弹名叠加、未知弹名 `-1` 占位不参与计数）；重开本关恢复全部弹药和板；胜利优先于弹尽失败；空弹舱仍可发射首弹后判负（上游同款边界）。
 - **关卡编辑器**：装甲拖拽绘制、材质条、滚轮调 T / BVVD 半径、ERA 表面吸附（含预览与不可放置提示）、BVVD 放置、删除、改名（中文，最多 6 字）、新建/删除/切换关卡槽（最多 8 关）、弹药面板（全部 54 种 / 本关弹舱，增删、独立滚动、悬停 2 秒参数卡）、清空、保存。
@@ -50,7 +51,7 @@ python -m http.server 4173
 | 编辑器 | `1` 装甲 / `2` BVVD / `3` 删除；`S` 保存；`X` 清空本关；`Esc` 先关弹药面板，再退出 |
 | 改名 | 「改名」→ 输入（≤6 字）→ `Enter` / 点输入框外确认，`Esc` 取消 |
 
-完整机制规格与源码怪癖见 [docs/upstream-analysis.md](docs/upstream-analysis.md)。
+上游机制规格与源码怪癖见 [docs/upstream-analysis.md](docs/upstream-analysis.md)（当前网页默认的偏离以上线说明为准）；**网页默认规则**见 [docs/realism-rules.md](docs/realism-rules.md)。
 
 ## 上游来源与许可
 
@@ -60,27 +61,29 @@ python -m http.server 4173
 - [src/data/provenance.json](src/data/provenance.json) 记录了 `angry3bm60.py`、`shells.csv`、`armors.csv`、`levels.json` 等文件的 SHA-256。
 - `scripts/build-data.mjs` 从上游 CSV/JSON 生成 `src/data/shells.json`、`armors.json`、`levels-default.json`；运行时不再解析 CSV。
 
-### 与桌面版的显式差异（不改变玩法判定）
+### 与桌面版/上游的显式差异
 
-1. **美术/音频**：不使用上游 `pic/` 或 `sound/` 资源。Canvas 程序绘制占位弹丸、装甲、BVVD 与战场；Web Audio 合成占位音效/BGM。后续轮次替换。
+1. **美术/音频**：BVVD 已同步为上游原图 [assets/bvvd.png](assets/bvvd.png)（复制自 `pic/bvvd.png`，MIT），按上游 `int(r×2.2)` 居中、去掉占位靶环与摆动；其余弹种图标、装甲、场景仍为 Canvas 占位，声音仍为 Web Audio 占位；不使用上游 `sound/`。后续轮次替换。
 2. **存储**：`levels.json` 是桌面版磁盘文件；网页使用 `localStorage`（带读取校验与默认回退）。
 3. **窗口缩放**：上游在非 3:2 窗口下存在画面/输入坐标错位；网页统一按舞台等比缩放并换算逻辑坐标。
 4. **改名输入**：上游鼠标点击改名后首次按键可能触发 `UnboundLocalError`；网页使用标准输入法/文本输入，避开该 bug。
 5. **保存时机**：上游画板/放置/删除/清空/调参后不自动保存、`Esc` 退出会丢失；网页保留 `S 保存`，并在改名/弹药/新建/删关即时保存、对放置/删除/清空等标脏并支持保存，离开编辑器/隐藏/刷新时自动保存（界面明示「已保存 ✓ / 未保存」）。
 6. **窗口/输入实现**：Web 端用 Pointer Events、`requestAnimationFrame` 固定 60Hz 累加器；仿真仍是无 `dt` 的逐帧公式，余量与上游完全一致。
-7. **装甲板支撑几何修复（不再抖动/浮空）**：上游 `plates_fall` 用对方 `topEdge()` 高度当支撑面，并且只在 `vy≠0` 时上/下贴合；这会同时造成（a）HE 炸掉支架后板 6 + 3 块 ERA 以约 7 帧周期上下弹跳 18px，（b）判定“有支撑”但真实几何仍隔着 5~8px 的板停在半空。网页版改为对候选支撑求**真实竖直下落首次接触位移**（旋转矩形 SAT 求解）：仅当 `0 ≤ drop < 8`（已接触或一帧内能贴到）才认为被支撑，否则继续下落；落地/正常支撑与爆反跟随不变。因此所有板在开局会先落到真实接触位置，部分板/弹着点与上游逐像素位置会有几像素差异，但 12 个整局对照的胜负、弹药、帧数、目标位置与存活、弹丸终态全部一致（详见测试报告）。
+7. **装甲板支撑几何修复（不再抖动/浮空）**：上游 `plates_fall` 用对方 `topEdge()` 高度当支撑面，并且只在 `vy≠0` 时上/下贴合；这会同时造成（a）HE 炸掉支架后板 6 + 3 块 ERA 以约 7 帧周期上下弹跳 18px，（b）判定“有支撑”但真实几何仍隔着 5~8px 的板停在半空。网页版改为对候选支撑求**真实竖直下落首次接触位移**（旋转矩形 SAT 求解）：仅当 `0 ≤ drop < 8`（已接触或一帧内能贴到）才认为被支撑，否则继续下落；落地/正常支撑与爆反跟随不变。因此所有板在开局会先落到真实接触位置，部分板/弹着点与上游逐像素位置会有几像素差异；HE 未受影响场景的 oracle 仍一致（详见测试报告与 [写实毁伤规则](docs/realism-rules.md)）。
+8. **写实毁伤默认替换（不再 1:1 上游）**：APHE 穿板后 1m 延时 + 360° 爆炸、全部 40 种动能弹每次穿板 45° 破片扇、非攻顶导弹方向取速度、BVVD 换上游原图。旧 `hit_plate` 20 个 oracle 用例与 10 个整局场景显式退出默认套件；其余未受影响 oracle 保留；新规则由 `tests/realism.test.mjs` 与 E2E 覆盖。完整公式/阈值/取舍见 [docs/realism-rules.md](docs/realism-rules.md)。
 
-上游一些不那么符合直觉但确实生效的行为被保留并用测试锁定，例如：`normalize` 只显示不参与物理；`Plate.hp` 不参与判定；常规爆炸/射流是“每条射线各自全额穿深”而非共享预算；空弹舱仍可发射首弹；编辑器新放爆反的等效厚度取当前 `T`（初始 100）。详见分析文档。
+除写实毁伤覆盖外，上游一些不那么符合直觉但确实生效的行为仍被保留并用测试锁定，例如：`normalize` 只显示不参与物理；`Plate.hp` 不参与判定；HE/HEAT/导弹射流是“每条射线各自全额穿深”而非共享预算；空弹舱仍可发射首弹；编辑器新放爆反的等效厚度取当前 `T`（初始 100）。详见分析文档。
 
 ## 项目结构
 
 ```text
 index.html            静态入口（GitHub Pages 根目录）
+assets/bvvd.png       同步自上游 pic/bvvd.png 的 BVVD 原图（MIT）
 styles.css            舞台与 HUD / 编辑器样式
 src/
   constants.js        全部手感常量（逐项对照上游）
-  geometry.js         线段/旋转矩形/射线/扇形几何
-  engine.js           弹丸、板、BVVD、爆炸射线、坠落、编辑器吸附（纯逻辑）
+  geometry.js         线段/旋转矩形/射线/扇形/背板穿出点几何
+  engine.js           弹丸、板、BVVD、爆炸射线、穿甲破片、APHE 计时、坠落、编辑器吸附（纯逻辑）
   data/               生成的数据表与来源哈希
   icons.js            占位弹种图标（Canvas）
   renderer.js         战场/编辑器场景渲染（Canvas）
@@ -95,7 +98,7 @@ scripts/
   e2e.mjs             Playwright 真实浏览器端到端测试
 tests/                Node 内置测试运行器（node --test）+ fixtures 对照向量
 artifacts/            E2E 测试摘要与真实浏览器截图
-docs/                 上游分析、模块契约、测试报告
+docs/                 上游分析、模块契约、测试报告、写实毁伤规则
 upstream-repo/        上游参考克隆（.gitignore 排除；不参与静态站点发布）
 ```
 
@@ -105,7 +108,7 @@ upstream-repo/        上游参考克隆（.gitignore 排除；不参与静态�
 
 ```powershell
 npm install
-npm test             # 70 个测试：数据校验 + 几何 + 引擎 + 126 个上游 oracle 用例 + 12 个整局对照 + 7 个抖动/浮空回归
+npm test             # 82 个测试（80 通过 + 2 个显式跳过的旧规则对照）：数据校验 + 几何 + 引擎 + 未受影响 oracle + 新写实毁伤回归 + 抖动/浮空回归
 npm run test:e2e     # 真实浏览器 E2E（Chrome，headless），31 项检查，并生成截图
 npm run test:all     # 以上两项一起跑
 ```
@@ -120,7 +123,7 @@ python scripts/oracle_scenarios.py
 py -3.12 scripts/gameplay_oracle.py   # Windows；其它平台用可加载 pygame 的 python 运行
 ```
 
-完整测试结果、环境与证据索引见 [docs/test-report.md](docs/test-report.md)；截图在 `artifacts/screenshots/`，机器可读摘要见 `artifacts/e2e-summary.json`。
+完整测试结果、环境与证据索引见 [docs/test-report.md](docs/test-report.md)；截图在 `artifacts/screenshots/`，机器可读摘要见 `artifacts/e2e-summary.json`。本轮写实毁伤的公式、取舍与新测试索引见 [docs/realism-rules.md](docs/realism-rules.md)。
 
 ## 部署到 GitHub Pages（已上线）
 
@@ -134,6 +137,6 @@ py -3.12 scripts/gameplay_oracle.py   # Windows；其它平台用可加载 pygam
 
 ## 下一轮
 
-- 用正式美术资源替换占位弹种图标、BVVD、装甲材质、场景与界面装饰；音频按许可替换/补齐真实 BGM 与音效。
+- 用正式美术资源替换占位弹种图标、装甲材质、场景与界面装饰（BVVD 已同步上游原图）；音频按许可替换/补齐真实 BGM 与音效。
 - 对照上游截屏做视觉细调；补更多自动通关回放与极端场景回归。
 - 继续在线上地址 <https://unioncyclist.github.io/angry-3bm60-web/> 验证；替换正式美术/音频后再发一次版本。

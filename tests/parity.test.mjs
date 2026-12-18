@@ -201,7 +201,9 @@ test("oracle · shell_launch / guided step", () => {
   }
 });
 
-test("oracle · hit_plate（20 个场景）", () => {
+test("oracle · hit_plate（20 个场景）", {
+  skip: "旧 APHE 引信 / 导弹命中方向 / 动能穿甲无破片规则已被写实毁伤替换；新规则见 tests/realism.test.mjs",
+}, () => {
   for (const c of cases.filter((x) => x.kind === "hit_plate")) {
     const inp = c.input;
     const plates = makePlates(inp.plates);

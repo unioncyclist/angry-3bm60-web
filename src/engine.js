@@ -8,10 +8,13 @@ import {
   GUIDE_LIFE, JET_T, JET_GROW, JET_SEQ_GAP, JET_RAYS, BOOM_T, JET_KILL,
   NUM_SHOTS, ERA_LN, ERA_BODY_MM, ERA_T_DEFAULT,
   MAX_LEVELS, FAN_COL, COLORS,
+  KINETIC_TYPES, FRAG_ANGLE_DEG, FRAG_RAYS, FRAG_PEN_RATIO, FRAG_PEN_CAP_MM,
+  FRAG_RANGE_DEFAULT_M, APHE_DELAY_DEFAULT_M, FRAG_T, FRAG_COL,
 } from "./constants.js";
 import {
   segClosest, segDist, segSegDist, segRectHit, ricochet, raySegLen,
   inFan, plateSeg, plateEndXy, platePointHit, clamp, verticalDropToPlate,
+  rayRectExit,
 } from "./geometry.js";
 
 export { platePointHit, plateEndXy, segRectHit, segSegDist };
@@ -22,6 +25,40 @@ const C_BLUE = [50, 90, 200];
 export function addFloat(g, text, x, y, color = C_RED, hooks = null) {
   g.floats.push([text, x, y, 60, color]);
   if (hooks?.onFloat) hooks.onFloat(text, x, y, color);
+}
+
+// ================= 网页版写实毁伤辅助 =================
+/** 全部动能穿甲类型（AP/APC/APHE/APCR/APDS/APFSDS 等）。 */
+export function isKineticShell(d) {
+  return !!d && KINETIC_TYPES.includes(d.typ);
+}
+
+/** 带装药的动能穿甲弹：14 发，走“穿板后按距离延时 360° 爆炸”。 */
+export function isApheShell(d) {
+  return isKineticShell(d) && d.fill !== null && d.fill !== undefined && Number(d.fill) > 0;
+}
+
+/** 非攻顶导弹：命中板时扇形中轴取起爆瞬间速度方向。 */
+export function isNonTopAttackMissile(d) {
+  return !!d && !!d.guided && !d.top_attack;
+}
+
+export function fragRangePx(d) {
+  const m = d && d.frag_range_m !== null && d.frag_range_m !== undefined
+    ? Number(d.frag_range_m)
+    : FRAG_RANGE_DEFAULT_M;
+  return Math.max(0, Number.isFinite(m) ? m : FRAG_RANGE_DEFAULT_M) * PX_PER_M;
+}
+
+export function apheDelayPx(d) {
+  const m = d && d.aphe_delay_m !== null && d.aphe_delay_m !== undefined
+    ? Number(d.aphe_delay_m)
+    : APHE_DELAY_DEFAULT_M;
+  return Math.max(0, Number.isFinite(m) ? m : APHE_DELAY_DEFAULT_M) * PX_PER_M;
+}
+
+export function fragmentPenForPlate(pl) {
+  return Math.min(pl.effKe() * FRAG_PEN_RATIO, FRAG_PEN_CAP_MM);
 }
 
 // ================= 装甲板 =================
@@ -268,7 +305,13 @@ export class Shell {
     this.cooldown = 0;
     this.cd_plate = null;
     this.worn = 0.0;
-    this.fuz = d.fuze_mm === null || d.fuze_mm === undefined ? null : d.fuze_mm;
+    // APHE 不再使用上游的“碰撞时按 mm 扣引信”规则，改走穿板后米制延时。
+    this.fuz = isApheShell(d)
+      ? null
+      : (d.fuze_mm === null || d.fuze_mm === undefined ? null : d.fuze_mm);
+    this.apheDelayPx = apheDelayPx(d);
+    this.apheTimerActive = false;
+    this.penTravel = 0.0;
     this.pending_boom = null;
   }
 
@@ -431,6 +474,67 @@ export function boomAngleDir(d, baseAng) {
   return d.boom_world ? 0.0 : baseAng;
 }
 
+/**
+ * 穿甲破片扇形（网页版新增）：总角 45° 固定 36 条射线，每条破片独立带穿深。
+ * 命中活板时 `rem > effHe` 才整块毁板，继续飞并令 `rem -= effHe`；否则停在板前。
+ * 不再套用 HEAT 的逐层减半。只影响 BVVD 时沿用 9px 射线杀伤带。
+ * 视觉记录到独立的 g.frags，不污染 HE/HEAT 的 g.jets。
+ */
+export function fragmentFanDamage(g, x, y, baseDir, fragPen, range) {
+  if (!(range > 0) || !(fragPen > 0)) return;
+  const span = (FRAG_ANGLE_DEG * Math.PI) / 180;
+  const a0 = baseDir - span / 2;
+  const reaches = new Array(FRAG_RAYS).fill(0.0);
+  const deadPigs = [];
+  const roundPlates = [];
+  for (let i = 0; i < FRAG_RAYS; i += 1) {
+    const aa = a0 + (span * (i + 0.5)) / FRAG_RAYS;
+    const rdx = Math.cos(aa);
+    const rdy = Math.sin(aa);
+    const hits = [];
+    for (const pl of g.plates) {
+      if (!pl.alive) continue;
+      const tt = raySegLen(x, y, rdx, rdy, range, pl.p1, pl.p2);
+      if (tt !== null) hits.push([tt, pl]);
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    let rem = fragPen;
+    let reach = range;
+    for (const [tt, pl] of hits) {
+      const eff = pl.effHe();
+      if (rem > eff) {
+        if (!roundPlates.includes(pl)) roundPlates.push(pl);
+        rem -= eff;
+      } else {
+        reach = tt;
+        break;
+      }
+    }
+    reaches[i] = reach;
+    const ex = x + rdx * reach;
+    const ey = y + rdy * reach;
+    for (const p of g.pigs) {
+      if (p.alive && !deadPigs.includes(p) && segDist(p.x, p.y, x, y, ex, ey) < JET_KILL) {
+        deadPigs.push(p);
+      }
+    }
+  }
+  for (const pl of roundPlates) {
+    pl.alive = false;
+    pl.ghost = Math.max(pl.ghost, FRAG_T);
+  }
+  if (!g.frags) g.frags = [];
+  g.frags.push([x, y, range, FRAG_ANGLE_DEG, FRAG_COL, a0, 0, reaches]);
+  for (const p of deadPigs) p.alive = false;
+}
+
+/** 某块板被普通击穿后，从背面真实穿出点发射本次穿甲破片扇。 */
+function spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy) {
+  if (!isKineticShell(sh.d)) return;
+  const fragPen = fragmentPenForPlate(pl);
+  fragmentFanDamage(g, exitX, exitY, Math.atan2(uy, ux), fragPen, fragRangePx(sh.d));
+}
+
 // ================= 粒子/火花 =================
 export function sparksLocal(g, x, y, n, color, sp = 3.0) {
   if (!g.parts) return;
@@ -494,7 +598,11 @@ export function hitPlate(g, sh, pl, segP0, segP1, hooks = {}) {
   // 1) 引信判定
   if (instant) {
     sh.state = "done";
-    const boomDir = sh.d.boom_world ? 0.0 : Math.atan2(fwdNy, fwdNx);
+    // 网页版：非攻顶导弹命中装甲板不再偏转，扇形中轴改取起爆瞬间速度方向；
+    // 其他瞬发弹（HE/HEAT/HESH）保留上游的板内法线基准。
+    const boomDir = sh.d.boom_world
+      ? 0.0
+      : (isNonTopAttackMissile(sh.d) ? Math.atan2(uy, ux) : Math.atan2(fwdNy, fwdNx));
     if (hasFan) explodeAt(g, cx, cy, sh.d, boomDir, Math.max(0, sh.d.jet_n | 0), hooks);
     return true;
   }
@@ -520,12 +628,27 @@ export function hitPlate(g, sh, pl, segP0, segP1, hooks = {}) {
     sh.y = cy + (sh.vy / ns) * (pl.w / 2 + 12);
     sh.cooldown = 1;
     sh.cd_plate = pl;
+    // 网页版：任何动能穿甲弹每次普通击穿都在板背面真实穿出点撒 45° 破片扇。
+    const exit = rayRectExit(cx, cy, ux, uy, pl.cx, pl.cy, pl.ln, pl.ang, pl.w);
+    const exitX = exit ? exit[0] : cx + ux * (pl.w / 2 + 12);
+    const exitY = exit ? exit[1] : cy + uy * (pl.w / 2 + 12);
+    spawnKineticFragmentFan(g, sh, pl, exitX, exitY, ux, uy);
+    // APHE：首次击穿启动米制延时；后续击穿不重置计时（累计在 stepGame 中）。
+    if (isApheShell(sh.d) && !sh.apheTimerActive) {
+      sh.apheTimerActive = true;
+      sh.penTravel = 0.0;
+    }
     return false;
   }
   // 4) 未击穿
   addFloat(g, "未穿!", cx, cy - 24, C_RED, hooks);
   sparksLocal(g, cx, cy, 5, [200, 205, 215]);
   if (chem && sh.fuz !== null && (sh.fuz <= 0 || eff >= sh.fuz)) {
+    sh.state = "done";
+    const boomDir = sh.d.boom_world ? 0.0 : Math.atan2(uy, ux);
+    if (hasFan) explodeAt(g, cx, cy, sh.d, boomDir, Math.max(0, sh.d.jet_n | 0), hooks);
+  } else if (isApheShell(sh.d)) {
+    // 网页版 APHE：未击穿且未跳弹的硬碰撞在接触点提前起爆（全圆，基准方向不影响结果）。
     sh.state = "done";
     const boomDir = sh.d.boom_world ? 0.0 : Math.atan2(uy, ux);
     if (hasFan) explodeAt(g, cx, cy, sh.d, boomDir, Math.max(0, sh.d.jet_n | 0), hooks);
@@ -664,7 +787,7 @@ export function createGame(level, opts) {
   const g = {
     plates, pigs, ammo, selected, levelIndex, shells, armors, hooks, ground,
     shell: new Shell(shells[selected], ANCHOR),
-    over: null, booms: [], floats: [], jets: [], parts: [], aim: null,
+    over: null, booms: [], floats: [], jets: [], frags: [], parts: [], aim: null,
     mouse: [900.0, 300.0], bgmOn: true, infoOpen: false,
   };
   return g;
@@ -788,6 +911,27 @@ export function stepGame(g, mouse = null) {
   const ground = g.ground ?? GROUND;
   const sh = g.shell;
   sh.step(g.mouse);
+
+  // 网页版 APHE 米制延时：从首次击穿起累计实际飞行路径，走满 1m（默认 30px）
+  // 就在本帧轨迹的精确位置 360° 起爆；后续击穿不重置。硬碰撞提前爆在 hitPlate。
+  if (sh.state === "fly" && sh.apheTimerActive) {
+    const stepLen = Math.hypot(sh.x - sh.px, sh.y - sh.py);
+    if (sh.penTravel + stepLen >= sh.apheDelayPx) {
+      const left = Math.max(0.0, sh.apheDelayPx - sh.penTravel);
+      const frac = stepLen > 0 ? Math.min(1.0, left / stepLen) : 1.0;
+      const bx = sh.px + (sh.x - sh.px) * frac;
+      const by = sh.py + (sh.y - sh.py) * frac;
+      sh.x = bx;
+      sh.y = by;
+      if (sh.trail.length) sh.trail[sh.trail.length - 1] = [bx, by];
+      const boomDir = sh.d.boom_world ? 0.0 : Math.atan2(sh.vy, sh.vx);
+      explodeAt(g, bx, by, sh.d, boomDir, Math.max(0, sh.d.jet_n | 0), hooks);
+      sh.state = "done";
+      sh.penTravel = sh.apheDelayPx;
+    } else {
+      sh.penTravel += stepLen;
+    }
+  }
 
   if (sh.cd_plate !== null) {
     const cp = sh.cd_plate;
@@ -914,6 +1058,12 @@ export function stepEffects(g) {
     for (let i = g.jets.length - 1; i >= 0; i -= 1) {
       g.jets[i][6] += 1;
       if (g.jets[i][6] > JET_T) g.jets.splice(i, 1);
+    }
+  }
+  if (g.frags) {
+    for (let i = g.frags.length - 1; i >= 0; i -= 1) {
+      g.frags[i][6] += 1;
+      if (g.frags[i][6] > FRAG_T) g.frags.splice(i, 1);
     }
   }
   if (g.booms) {
